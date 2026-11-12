@@ -1,0 +1,10 @@
+{
+  "name": "pid-auto-tuning-dashboard",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Closed-loop PID simulation and PSO tuning for a steer-by-wire rack angle.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}
