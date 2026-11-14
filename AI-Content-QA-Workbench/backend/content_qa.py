@@ -10,7 +10,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_DIR / "data"
 TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+|[\u4e00-\u9fff]")
 CITATION_RE = re.compile(r"\[([A-Za-z0-9_-]+)\]")
-NUMBER_RE = re.compile(r"\d+(?:\.\d+)?%?|\d+\s*(?:天|秒|条|个|次)")
+NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?%?(?![A-Za-z0-9_])")
 ABSOLUTE_TERMS = ["所有", "任何", "完全", "永远", "一定", "保证", "零错误", "没有任何"]
 STOPWORDS = {"的", "了", "和", "与", "或", "在", "是", "为", "并", "会", "可", "可以", "当"}
 
@@ -35,8 +35,12 @@ def tokenize(text: str) -> set[str]:
 
 
 def split_claims(content: str) -> list[str]:
-    parts = re.split(r"(?<=[。！？!?])\s*", content.strip())
-    return [part.strip() for part in parts if len(part.strip()) >= 8]
+    parts = re.split(r"(?<=[。！？!?])\s*|(?<=\.)\s+", content.strip())
+    return [part.strip() for part in parts if re.search(r"[\w\u4e00-\u9fff]", CITATION_RE.sub("", part))]
+
+
+def numeric_values(text: str) -> set[str]:
+    return set(NUMBER_RE.findall(CITATION_RE.sub("", text)))
 
 
 def citation_ids(claim: str) -> list[str]:
@@ -66,8 +70,12 @@ def audit_claim(sample: dict[str, Any], claim: str) -> dict[str, Any]:
 
     if not ids:
         issues.append({"severity": "medium", "type": "missing_citation", "message": "声明缺少来源引用。"})
-    if NUMBER_RE.search(claim) and not ids:
+    numbers = numeric_values(claim)
+    if numbers and not ids:
         issues.append({"severity": "high", "type": "number_without_source", "message": "数字声明需要可追溯来源。"})
+    source_numbers = set().union(*(numeric_values(source["text"]) for source in sources))
+    if numbers and sources and numbers - source_numbers:
+        issues.append({"severity": "high", "type": "number_not_supported", "message": "引用正文未出现声明中的数字：" + "、".join(sorted(numbers - source_numbers))})
     if any(term in claim for term in ABSOLUTE_TERMS):
         issues.append({"severity": "medium", "type": "absolute_language", "message": "存在绝对化表达，建议改为有边界的描述。"})
     if ids and score < 0.2:

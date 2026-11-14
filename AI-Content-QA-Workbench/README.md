@@ -6,6 +6,8 @@ AI Content QA Workbench 是一个多页面 AI 生成内容质量审核工作台�
 
 ## 在线入口
 
+[工程案例与验证](docs/portfolio.md)
+
 <https://helia-zhong.github.io/Personal-AI-Replication-Manual/AI-Content-QA-Workbench/web/index.html>
 
 ## 页面结构
@@ -65,7 +67,6 @@ python app.py
 接口地址：
 
 ```text
-GET http://127.0.0.1:8050/health
 GET  http://127.0.0.1:8050/health
 GET  http://127.0.0.1:8050/api/samples
 GET  http://127.0.0.1:8050/api/samples/content-002
@@ -80,6 +81,7 @@ GET  http://127.0.0.1:8050/api/audit/content-002
 | --- | --- | --- |
 | `missing_citation` | 中危 | 声明没有引用 ID |
 | `number_without_source` | 高危 | 数字声明没有引用 ID |
+| `number_not_supported` | 高危 | 已引用的来源正文中未出现声明的数字字面值 |
 | `absolute_language` | 中危 | 声明包含“所有、完全、保证”等绝对化词语 |
 | `weak_source_match` | 中危 | 有引用但来源支持度低于 `0.2` |
 | `unknown_source` | 高危 | 引用 ID 无法关联到来源材料 |
@@ -128,6 +130,7 @@ AI-Content-QA-Workbench/
 
 - 内置内容是演示数据；本地工作区可通过 JSON 导入保存自己的内容和来源。
 - 支持度使用词元重合计算，不等同于语义蕴含或事实正确性判断。
+- 短声明同样接受审核，英语句号可拆句且不拆开小数；引用 ID 中的数字不被当作声明数字。数字证据规则比较字面值，不判断单位换算、算术推导或数字与具体实体的语义关系。
 - 浏览器处置状态保存在当前浏览器；SQLite 保存内容输入，二者不会自动互相复制。
 - 生产接入可增加网页/PDF 检索、LLM 声明抽取、NLI 判断和多人审核权限，同时保留现有规则作为确定性基线。
 

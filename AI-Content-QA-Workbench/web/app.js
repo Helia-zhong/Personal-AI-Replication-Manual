@@ -18,7 +18,7 @@ let SAMPLES = [
 
 const ABSOLUTE_TERMS = ['所有', '任何', '完全', '永远', '一定', '保证', '零错误', '没有任何'];
 const STOPWORDS = new Set(['的', '了', '和', '与', '或', '在', '是', '为', '并', '会', '可', '可以', '当']);
-const ISSUE_LABELS = { missing_citation: '缺少来源引用', number_without_source: '数字缺少来源', absolute_language: '绝对化表达', weak_source_match: '来源匹配不足', unknown_source: '未知引用 ID' };
+const ISSUE_LABELS = { missing_citation: '缺少来源引用', number_without_source: '数字缺少来源', number_not_supported: '数字未被证据支持', absolute_language: '绝对化表达', weak_source_match: '来源匹配不足', unknown_source: '未知引用 ID' };
 const STORAGE_KEYS = { sample: 'content-qa.selected-sample.v5', dispositions: 'content-qa.dispositions.v5' };
 
 function escapeHtml(value) { return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;'); }
@@ -30,7 +30,8 @@ function storageSet(key, value) { try { localStorage.setItem(key, JSON.stringify
 function pct(value) { return `${Math.round(Number(value || 0) * 100)}%`; }
 
 function tokenize(text) { return new Set((String(text).toLowerCase().match(/[a-zA-Z0-9_]+|[\u4e00-\u9fff]/g) || []).filter(token => !STOPWORDS.has(token))); }
-function splitClaims(content) { return String(content).split(/(?<=[。！？!?])\s*/).map(part => part.trim()).filter(part => part.length >= 8); }
+function splitClaims(content) { return String(content).split(/(?<=[。！？!?])\s*|(?<=\.)\s+/).map(part => part.trim()).filter(part => /[\w\u4e00-\u9fff]/.test(part.replace(/\[([A-Za-z0-9_-]+)\]/g, ''))); }
+function numericValues(text) { return new Set(String(text).replace(/\[([A-Za-z0-9_-]+)\]/g, '').match(/(?<![A-Za-z0-9_])\d+(?:\.\d+)?%?(?![A-Za-z0-9_])/g) || []); }
 function citationIds(claim) { return [...String(claim).matchAll(/\[([A-Za-z0-9_-]+)\]/g)].map(match => match[1]); }
 function supportScore(claim, sources) {
   const claimTokens = tokenize(String(claim).replace(/\[[^\]]+\]/g, ''));
@@ -46,7 +47,11 @@ function auditClaim(sample, claim, index) {
   const support = supportScore(claim, sources);
   const issues = [];
   if (!citations.length) issues.push({ severity: 'medium', type: 'missing_citation', message: '声明缺少来源引用。' });
-  if (/\d+(?:\.\d+)?%?|\d+\s*(?:天|秒|条|个|次)/.test(claim) && !citations.length) issues.push({ severity: 'high', type: 'number_without_source', message: '数字声明需要可追溯来源。' });
+  const numbers = numericValues(claim);
+  if (numbers.size && !citations.length) issues.push({ severity: 'high', type: 'number_without_source', message: '数字声明需要可追溯来源。' });
+  const sourceNumbers = new Set(sources.flatMap(source => [...numericValues(source.text)]));
+  const missingNumbers = [...numbers].filter(number => !sourceNumbers.has(number)).sort();
+  if (numbers.size && sources.length && missingNumbers.length) issues.push({ severity: 'high', type: 'number_not_supported', message: `引用正文未出现声明中的数字：${missingNumbers.join('、')}` });
   if (ABSOLUTE_TERMS.some(term => claim.includes(term))) issues.push({ severity: 'medium', type: 'absolute_language', message: '存在绝对化表达，建议改为有边界的描述。' });
   if (citations.length && support < .2) issues.push({ severity: 'medium', type: 'weak_source_match', message: '引用来源与声明匹配不足。' });
   if (citations.length && sources.length !== citations.length) issues.push({ severity: 'high', type: 'unknown_source', message: '存在无法匹配的引用 ID。' });

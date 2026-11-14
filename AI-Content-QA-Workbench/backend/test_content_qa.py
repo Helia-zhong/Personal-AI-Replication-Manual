@@ -23,6 +23,28 @@ def fixture(sample_id="content-test"):
 
 
 class EngineTests(unittest.TestCase):
+    def test_changed_number_cannot_pass_with_unrelated_numeric_evidence(self):
+        sample = fixture()
+        sample["content"] = "系统默认保留 300 天脱敏查询日志 [S2]。"
+        report = audit_sample(sample)
+        self.assertFalse(report["gate"]["passed"])
+        self.assertIn("number_not_supported", [issue["type"] for issue in report["claims"][0]["issues"]])
+
+    def test_citation_id_digits_are_not_claim_numbers(self):
+        sample = fixture()
+        sample["content"] = "系统支持统一检索并附带来源引用 [S1]。"
+        self.assertNotIn("number_not_supported", [issue["type"] for issue in audit_sample(sample)["claims"][0]["issues"]])
+
+    def test_short_numeric_claim_is_audited(self):
+        sample = fixture(); sample["content"] = "准确率99%。"
+        report = audit_sample(sample)
+        self.assertEqual(report["metrics"]["claim_count"], 1)
+        self.assertEqual(report["metrics"]["high_count"], 1)
+
+    def test_english_periods_split_without_breaking_decimals(self):
+        sample = fixture(); sample["content"] = "Latency is 1.8 seconds [S3]. Unsupported claim."
+        self.assertEqual(audit_sample(sample)["metrics"]["claim_count"], 2)
+
     def test_baseline_metrics_and_stable_claim_ids(self):
         report = audit_all()
         self.assertEqual(report["aggregate"]["sample_count"], 3)
