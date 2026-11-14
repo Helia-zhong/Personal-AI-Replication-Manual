@@ -1,42 +1,42 @@
 {
-  "python": "3.12.14",
+  "python": "3.12.13",
   "platform": "Windows",
   "mode": "rules",
   "synthetic_cases": 4,
   "scope": "Correctness/parity smoke set; not model-quality or production-performance evidence.",
-  "median_processing_ms": 17.283,
+  "median_processing_ms": 22.727,
   "cases": [
     {
       "case": "chinese-minutes",
       "items": 3,
       "status": "succeeded",
       "rule_parity": true,
-      "processing_ms": 16.603,
-      "verification_wall_ms": 103.646
+      "processing_ms": 23.018,
+      "verification_wall_ms": 164.771
     },
     {
       "case": "english-actions",
       "items": 3,
       "status": "succeeded",
       "rule_parity": true,
-      "processing_ms": 16.865,
-      "verification_wall_ms": 100.977
+      "processing_ms": 35.752,
+      "verification_wall_ms": 166.99
     },
     {
       "case": "markdown-lines",
       "items": 3,
       "status": "succeeded",
       "rule_parity": true,
-      "processing_ms": 20.112,
-      "verification_wall_ms": 98.865
+      "processing_ms": 22.435,
+      "verification_wall_ms": 202.881
     },
     {
       "case": "literal-markup",
       "items": 2,
       "status": "succeeded",
       "rule_parity": true,
-      "processing_ms": 17.701,
-      "verification_wall_ms": 97.496
+      "processing_ms": 20.064,
+      "verification_wall_ms": 116.846
     }
   ]
 }

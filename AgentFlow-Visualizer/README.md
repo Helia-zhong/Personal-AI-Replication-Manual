@@ -4,6 +4,8 @@
 
 [在线规则演示](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AgentFlow-Visualizer/index.html) · [评测面板](evals.html) · [架构与设计取舍](docs/architecture.md) · [验证记录](docs/validation.md)
 
+[工程案例与验证](docs/portfolio.md)
+
 ![AgentFlow 工作台](docs/workspace.png)
 
 ## 这一版完成了什么
