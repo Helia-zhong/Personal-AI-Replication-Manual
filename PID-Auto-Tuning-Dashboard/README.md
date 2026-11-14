@@ -31,7 +31,9 @@ Seeds 7, 11 and 23 reach the same solution within 0.05 in cost. Rise time is sli
 
 **Run.** Open `index.html`, or `npm test` to run the engine tests (Node 22, no install needed). Add `?lang=en` or `?lang=zh` to the URL to choose the language.
 
-**Tests.** 11 tests cover determinism, actuator saturation, anti-windup, disturbance rejection by integral action, seed reproducibility, bounds, and robustness. The anti-windup test was checked by mutation: with the anti-windup gain set to 0 it fails (the same step overshoots by about 30 % and never settles).
+**Tests.** 12 tests cover determinism, actuator saturation, anti-windup, disturbance rejection by integral action, seed reproducibility, bounds, robustness and held-out plant combinations. The anti-windup test was checked by mutation: with the anti-windup gain set to 0 it fails (the same step overshoots by about 30 % and never settles).
+
+**Independent validation.** Three combined plant/load cases in `validation.js` are excluded from the PSO objective. The dashboard shows their results separately and exports a JSON experiment report. See [the case study](docs/portfolio.md) for the reproducible settings, measured simulation results and limitations.
 
 ```text
 engine.js            plant, PID, metrics, PSO (UMD, runs in browser and Node)
@@ -57,7 +59,9 @@ tests/engine.test.js node:test suite
 
 **运行。** 直接打开 `index.html`；运行引擎测试用 `npm test`（Node 22，无需安装依赖）。在地址后加 `?lang=en` 或 `?lang=zh` 可指定语言。
 
-**测试。** 11 项测试覆盖确定性、执行器饱和、抗积分饱和、积分作用对负载扰动的抑制、种子复现、增益边界和鲁棒性。抗积分饱和的测试做过变异验证：把抗饱和增益设为 0 后测试会失败（同一阶跃超调约 30% 且不收敛）。
+**测试。** 12 项测试覆盖确定性、执行器饱和、抗积分饱和、积分作用对负载扰动的抑制、种子复现、增益边界、鲁棒性和独立组合工况。抗积分饱和的测试做过变异验证：把抗饱和增益设为 0 后测试会失败（同一阶跃超调约 30% 且不收敛）。
+
+**独立验证。** 新增 3 个不进入 PSO 代价函数的组合参数/负载工况，页面分别呈现优化目标与独立验证结果，并支持导出 JSON 实验记录。完整问题、取舍、复现步骤见 [作品案例](docs/portfolio.md)。
 
 ## License
 

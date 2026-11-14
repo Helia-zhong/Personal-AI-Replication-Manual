@@ -125,6 +125,7 @@
           </section>
         </div>
 
+        <section class="panel" style="margin-top:16px"><h2 data-i18n="holdoutTitle">独立组合工况验证</h2><div class="scroll"><table id="holdoutTable"></table></div><p class="note" data-i18n="holdoutNote"></p><button id="exportReport" class="btn" type="button" data-i18n="exportReport">导出实验报告 JSON</button></section>
         <section class="panel" style="margin-top:16px">
           <h2 data-i18n="convTitle">寻优收敛（最优代价）</h2>
           <canvas id="convChart" role="img" aria-label="PSO convergence"></canvas>
@@ -135,6 +136,7 @@
     <footer data-i18n="footer">这是线性简化对象上的仿真，用来演示闭环仿真、指标计算和寻优流程，不是经过验证的整车模型，也不代表任何量产车辆的实测结果。</footer>
   </div>
   <script src="engine.js"></script>
+  <script src="validation.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -88,3 +88,14 @@ test('different seeds land on essentially the same solution', () => {
   const costs = [7, 11, 23].map(seed => E.optimise(TARGET, { seed }).cost);
   assert.ok(Math.max(...costs) - Math.min(...costs) < 0.05, costs.join(', '));
 });
+
+test('held-out combined plants remain stable without entering the optimisation cost', () => {
+  const V = require('../validation.js');
+  const gains = E.optimise(TARGET, { seed: 7 }).gains;
+  for (const row of V.evaluate(E, gains, TARGET)) {
+    assert.equal(E.ROBUSTNESS_CASES.some(c => JSON.stringify(c.plant) === JSON.stringify(row.plant)), false);
+    assert.notEqual(row.metrics.settling, null, row.name);
+    assert.notEqual(row.metrics.recovery, null, row.name);
+    assert.ok(Number.isFinite(row.metrics.itae), row.name);
+  }
+});

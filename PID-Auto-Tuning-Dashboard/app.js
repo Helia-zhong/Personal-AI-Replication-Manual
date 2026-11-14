@@ -4,6 +4,7 @@
 
   const I18N = {
     zh: {
+      holdoutTitle:'独立验证：未参与寻优的组合工况', holdoutNote:'这 3 个组合工况不参与代价函数。每格为超调 / 调节时间，仍属于简化模型仿真。', exportReport:'导出实验报告 JSON',
       title: '线控转向 PID 调参大屏',
       subtitle: '在带执行器饱和、抗积分饱和和路面负载扰动的转向角闭环上，对比手动 PID 与粒子群寻优结果，并检查增益在对象参数变化下是否依然可用。',
       controls: '控制参数', target: '目标转角', seed: '随机种子', run: '运行智能寻优', reset: '重置', running: '寻优中…',
@@ -23,6 +24,7 @@
       aria: (m, a) => `手动超调 ${m.overshoot.toFixed(1)}%，寻优后 ${a.overshoot.toFixed(1)}%`
     },
     en: {
+      holdoutTitle:'Held-out plant combinations', holdoutNote:'These 3 combinations do not enter the optimisation cost. Each cell is overshoot / settling time, still on a simplified model.', exportReport:'Export experiment JSON',
       title: 'Steer-by-Wire PID Tuning Dashboard',
       subtitle: 'Compare a hand-tuned PID with particle-swarm tuning on a rack-angle loop with actuator saturation, anti-windup and a road-load disturbance, then check the gains still hold when plant parameters change.',
       controls: 'Controller', target: 'Target angle', seed: 'Random seed', run: 'Run PSO tuning', reset: 'Reset', running: 'Optimising…',
@@ -143,14 +145,14 @@
     els.metricsTable.innerHTML = `<thead><tr><th>${t('metric')}</th><th>${t('manual')}</th><th>${t('tuned')}</th></tr></thead><tbody>${rows}</tbody>`;
   }
 
-  function renderRobustness(mRows, aRows) {
+  function renderRobustness(mRows, aRows, table = els.robTable) {
     const f = m => `${m.overshoot.toFixed(1)}% / ${m.settling === null ? t('notSettled') : m.settling.toFixed(2) + ' s'}`;
     const body = mRows.map((row, i) => {
       const ok = aRows[i].metrics.settling !== null &&
         (row.metrics.settling === null || aRows[i].metrics.settling <= row.metrics.settling);
       return `<tr><td>${row.label[lang]}</td><td class="${row.metrics.settling === null ? 'fail' : ''}">${f(row.metrics)}</td><td class="${ok ? 'win' : ''}">${f(aRows[i].metrics)}</td></tr>`;
     }).join('');
-    els.robTable.innerHTML = `<thead><tr><th>${t('plant')}</th><th>${t('manual')}</th><th>${t('tuned')}</th></tr></thead><tbody>${body}</tbody>`;
+    table.innerHTML = `<thead><tr><th>${t('plant')}</th><th>${t('manual')}</th><th>${t('tuned')}</th></tr></thead><tbody>${body}</tbody>`;
   }
 
   function renderKpis(m, a) {
@@ -208,6 +210,7 @@
       els.runInfo.textContent = I18N[lang].runInfo(tuned.seed, tuned.evaluations, tuned.ms);
       renderMetrics(mMet, aMet);
       renderRobustness(E.evaluateRobustness(manualGains(), tg), E.evaluateRobustness(tuned.gains, tg));
+      renderRobustness(PIDValidation.evaluate(E, manualGains(), tg), PIDValidation.evaluate(E, tuned.gains, tg), $("holdoutTable"));
       renderKpis(mMet, aMet);
       els.response.setAttribute('aria-label', I18N[lang].aria(mMet, aMet));
 
@@ -251,6 +254,15 @@
   els.target.addEventListener('input', () => { els.targetVal.textContent = `${target()}°`; });
   els.target.addEventListener('change', runSearch);
   els.runBtn.addEventListener('click', runSearch);
+  $('exportReport').addEventListener('click', () => {
+    if (!tuned) return;
+    const report={model:'simplified steer-by-wire rack',target:target(),seed:tuned.seed,manual:manualGains(),tuned:tuned.gains,settings:E.SIM,plant:E.DEFAULT_PLANT,
+      optimisation:{evaluations:tuned.evaluations,cost:tuned.cost},
+      training:{manual:E.evaluateRobustness(manualGains(),target()),tuned:E.evaluateRobustness(tuned.gains,target())},
+      heldout:{manual:PIDValidation.evaluate(E,manualGains(),target()),tuned:PIDValidation.evaluate(E,tuned.gains,target())}};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=url;link.download='pid-experiment.json';link.click();URL.revokeObjectURL(url);
+  });
   els.resetBtn.addEventListener('click', () => {
     Object.keys(DEFAULTS).forEach(k => { els[k].value = DEFAULTS[k]; });
     runSearch();
