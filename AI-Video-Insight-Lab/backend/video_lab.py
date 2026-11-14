@@ -41,9 +41,20 @@ def scene_balance_score(clip: dict[str, Any]) -> float:
     return 0.58
 
 
+def covered_duration(intervals: list[dict[str, Any]], duration: float) -> float:
+    """Duration of the interval union, clipped to the actual media boundary."""
+    windows = sorted((max(0, item["start"]), min(duration, item["end"])) for item in intervals)
+    total, previous_end = 0.0, 0.0
+    for start, end in windows:
+        if end > start:
+            total += max(0, end - max(start, previous_end))
+            previous_end = max(previous_end, end)
+    return total
+
+
 def highlight_ratio(clip: dict[str, Any]) -> float:
-    total = sum(item["end"] - item["start"] for item in clip["highlights"])
-    return total / max(clip_duration(clip), 1)
+    duration = clip_duration(clip)
+    return covered_duration(clip["highlights"], duration) / max(duration, 1)
 
 
 def highlight_fit_score(clip: dict[str, Any]) -> float:
@@ -59,8 +70,9 @@ def highlight_fit_score(clip: dict[str, Any]) -> float:
 
 def coverage_score(clip: dict[str, Any], key: str) -> float:
     scenes = clip["scenes"]
-    filled = sum(1 for scene in scenes if str(scene.get(key, "")).strip())
-    return filled / max(len(scenes), 1)
+    filled = [scene for scene in scenes if str(scene.get(key, "")).strip()]
+    duration = clip_duration(clip)
+    return covered_duration(filled, duration) / max(duration, 1)
 
 
 def transcript_density(clip: dict[str, Any]) -> float:
@@ -72,7 +84,6 @@ def issue_list(clip: dict[str, Any]) -> list[dict[str, Any]]:
     issues = []
     scenes = clip["scenes"]
     transcript_missing = [scene["id"] for scene in scenes if not str(scene.get("transcript", "")).strip()]
-    ocr_missing = [scene["id"] for scene in scenes if not str(scene.get("ocr", "")).strip()]
     long_scenes = [scene["id"] for scene in scenes if scene_duration(scene) >= 18]
     highlight_ratio_value = highlight_ratio(clip)
 
@@ -84,7 +95,7 @@ def issue_list(clip: dict[str, Any]) -> list[dict[str, Any]]:
                 "message": f"字幕缺失镜头：{', '.join(transcript_missing)}。",
             }
         )
-    if len(ocr_missing) >= max(len(scenes) // 2, 2):
+    if coverage_score(clip, "ocr") < 0.5:
         issues.append(
             {
                 "severity": "medium",

@@ -25,11 +25,11 @@ AI Video Insight Lab 是一个可离线运行的多模态视频质检工作台�
 | 样例 | 时长 | 场景 | 质量分 | 诊断问题 |
 | --- | ---: | ---: | ---: | --- |
 | Product Launch Teaser | 72 秒 | 5 | 85.24% | 长镜头、高光过密 |
-| Support Training Recap | 96 秒 | 6 | 86.64% | 长镜头 |
+| Support Training Recap | 96 秒 | 6 | 87.02% | 长镜头 |
 | Webinar Cutdown | 84 秒 | 6 | 85.00% | 字幕缺失、长镜头、高光过密 |
 | Release Story Clip | 60 秒 | 5 | 90.00% | 长镜头、高光过密 |
 
-四个样例的加权质量基线为 `86.72%`。JavaScript 前端引擎与 Python 后端对同一份数据返回一致的质量分和问题类型。
+四个样例的平均规则质量基线为 `86.81%`。JavaScript 前端引擎与 Python 后端对同一份数据返回一致的质量分和问题类型。
 
 ## 本地运行
 
@@ -125,3 +125,9 @@ node --check web/app.js
 ## License
 
 MIT，见仓库根目录 [LICENSE](../LICENSE)。
+
+## 时间计算与作品案例
+
+高光先裁剪到媒体边界并合并重叠区间；字幕、OCR、音频覆盖使用覆盖区间并集时长 / 视频时长。覆盖诊断的跨片段范围按总时长加权。
+
+[问题、取舍、三步体验与边界](docs/portfolio.md)。Python 9 项测试包括前后端完整报告一致性；另可运行 `node scripts/test_engine.js` 验证 4 个区间边界断言。结构化场景是人工标注，不是从真实视频提取的模型结果。

@@ -21,9 +21,21 @@
     return 0.58;
   }
 
+  function coveredDuration(intervals, duration) {
+    const windows = intervals.map((item) => [Math.max(0, item.start), Math.min(duration, item.end)]).sort((left, right) => left[0] - right[0]);
+    let total = 0;
+    let previousEnd = 0;
+    windows.forEach(([start, end]) => {
+      if (end <= start) return;
+      total += Math.max(0, end - Math.max(start, previousEnd));
+      previousEnd = Math.max(previousEnd, end);
+    });
+    return total;
+  }
+
   function highlightRatio(clip) {
-    const total = clip.highlights.reduce((sum, item) => sum + (item.end - item.start), 0);
-    return total / Math.max(clipDuration(clip), 1);
+    const duration = clipDuration(clip);
+    return coveredDuration(clip.highlights, duration) / Math.max(duration, 1);
   }
 
   function highlightFitScore(clip) {
@@ -35,8 +47,9 @@
   }
 
   function coverageScore(clip, key) {
-    const filled = clip.scenes.filter((scene) => String(scene[key] || "").trim()).length;
-    return filled / Math.max(clip.scenes.length, 1);
+    const filled = clip.scenes.filter((scene) => String(scene[key] || "").trim());
+    const duration = clipDuration(clip);
+    return coveredDuration(filled, duration) / Math.max(duration, 1);
   }
 
   function transcriptDensity(clip) {
@@ -47,11 +60,10 @@
   function issueList(clip) {
     const issues = [];
     const missingTranscript = clip.scenes.filter((scene) => !String(scene.transcript || "").trim()).map((scene) => scene.id);
-    const missingOcr = clip.scenes.filter((scene) => !String(scene.ocr || "").trim()).map((scene) => scene.id);
     const longScenes = clip.scenes.filter((scene) => sceneDuration(scene) >= 18).map((scene) => scene.id);
     const ratio = highlightRatio(clip);
     if (missingTranscript.length) issues.push({ severity: "high", type: "missing_caption", message: `字幕缺失镜头：${missingTranscript.join(", ")}。` });
-    if (missingOcr.length >= Math.max(Math.floor(clip.scenes.length / 2), 2)) issues.push({ severity: "medium", type: "ocr_sparse", message: "OCR 覆盖偏低，难以用于关键词检索。" });
+    if (coverageScore(clip, "ocr") < 0.5) issues.push({ severity: "medium", type: "ocr_sparse", message: "OCR 覆盖偏低，难以用于关键词检索。" });
     if (longScenes.length) issues.push({ severity: "medium", type: "long_scene", message: `存在过长镜头：${longScenes.join(", ")}。` });
     if (ratio > 0.5) issues.push({ severity: "medium", type: "highlight_overflow", message: "高光窗口过密，成片节奏会偏散。" });
     if (ratio < 0.12) issues.push({ severity: "medium", type: "highlight_sparse", message: "高光窗口偏少，适合补入更强的片段。" });
@@ -140,7 +152,7 @@
   }
 
   root.VideoInsightEngine = {
-    cloneClip, clipDuration, sceneDuration, sceneBalanceScore, highlightRatio, highlightFitScore,
+    cloneClip, clipDuration, sceneDuration, sceneBalanceScore, coveredDuration, highlightRatio, highlightFitScore,
     coverageScore, transcriptDensity, issueList, recommendActions, inspectClip, buildTimeline,
     inspectAll, clipReportMarkdown,
   };

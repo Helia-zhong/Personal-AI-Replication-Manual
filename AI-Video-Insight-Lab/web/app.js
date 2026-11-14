@@ -354,12 +354,12 @@
       const clips = selectedClips();
       const scenes = clips.flatMap((clip) => clip.scenes.map((scene) => ({ clip, scene })));
       const missingCaption = scenes.filter(({ scene }) => !String(scene.transcript || "").trim()).length;
-      const ocrFilled = scenes.filter(({ scene }) => String(scene.ocr || "").trim()).length;
-      const audioFilled = scenes.filter(({ scene }) => String(scene.audio || "").trim()).length;
+      const totalDuration = clips.reduce((sum, clip) => sum + E.clipDuration(clip), 0);
+      const timeCoverage = (key) => clips.reduce((sum, clip) => sum + E.coverageScore(clip, key) * E.clipDuration(clip), 0) / Math.max(totalDuration, 1);
       byId("coverageSceneMetric").textContent = String(scenes.length);
       byId("missingCaptionMetric").textContent = String(missingCaption);
-      byId("ocrCoverageMetric").textContent = pct(ocrFilled / Math.max(scenes.length, 1));
-      byId("audioCoverageMetric").textContent = pct(audioFilled / Math.max(scenes.length, 1));
+      byId("ocrCoverageMetric").textContent = pct(timeCoverage("ocr"));
+      byId("audioCoverageMetric").textContent = pct(timeCoverage("audio"));
       const normalized = query.trim().toLowerCase();
       const filtered = scenes.filter(({ scene, clip }) => !normalized || [clip.title, scene.id, scene.label, scene.visual, scene.transcript, scene.ocr, scene.audio, ...(scene.objects || [])].join(" ").toLowerCase().includes(normalized));
       byId("coverageResultCount").textContent = `${filtered.length} SCENES`;
@@ -368,8 +368,7 @@
         const complete = Boolean(scene.transcript && scene.ocr && scene.audio);
         return `<div class="coverage-row"><div><strong>${escapeHtml(scene.id)}</strong><small>${escapeHtml(clip.title)}</small></div><span class="coverage-status ${complete ? "" : "missing"}"><i data-lucide="${complete ? "check" : "triangle-alert"}"></i></span><div class="coverage-copy ${scene.transcript ? "" : "missing"}">${escapeHtml(scene.transcript || "MISSING CAPTION")}</div><div class="coverage-copy ${scene.ocr ? "" : "missing"}">${escapeHtml(scene.ocr || "NO OCR")}</div><div class="coverage-copy ${scene.audio ? "" : "missing"}">${escapeHtml(scene.audio || "NO AUDIO")}</div><a class="row-link" href="review.html?clip=${clip.id}&time=${scene.start}" title="打开镜头" aria-label="打开 ${scene.id}"><i data-lucide="play"></i></a></div>`;
       }).join("") : '<div class="empty-state">没有匹配的镜头信号</div>';
-      const transcriptCoverage = 1 - missingCaption / Math.max(scenes.length, 1);
-      const coverages = [["字幕覆盖", transcriptCoverage], ["OCR 覆盖", ocrFilled / Math.max(scenes.length, 1)], ["音频覆盖", audioFilled / Math.max(scenes.length, 1)]];
+      const coverages = [["字幕时长覆盖", timeCoverage("transcript")], ["OCR 时长覆盖", timeCoverage("ocr")], ["音频时长覆盖", timeCoverage("audio")]];
       byId("coverageProfileLabel").textContent = scope.value === "all" ? "AGGREGATE" : "SINGLE CLIP";
       byId("coverageBars").innerHTML = coverages.map(([label, value]) => `<div class="coverage-bar"><header><span>${label}</span><strong>${pct(value)}</strong></header><div class="coverage-track"><i style="width:${value * 100}%"></i></div></div>`).join("");
       const terms = new Map();
@@ -425,7 +424,7 @@
       const base = baseClipById(clip.id);
       const inspection = E.inspectClip(clip);
       const baseInspection = E.inspectClip(base);
-      const selectedDuration = clip.highlights.reduce((sum, item) => sum + item.end - item.start, 0);
+      const selectedDuration = E.coveredDuration(clip.highlights, E.clipDuration(clip));
       const ratio = inspection.metrics.highlight_ratio;
       byId("highlightSubtitle").textContent = `${clip.highlights.length} WINDOWS · ${selectedDuration}s SELECTED · LOCAL EDIT`;
       byId("highlightRatioMetric").textContent = pct(ratio);

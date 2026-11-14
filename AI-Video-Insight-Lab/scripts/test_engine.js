@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+require('../web/engine.js');
+const E = globalThis.VideoInsightEngine;
+const clip = { duration_sec: 72, highlights: [{ start: -5, end: 60 }, { start: 0, end: 60 }], scenes: [{ start: 0, end: 1, transcript: 'caption' }, { start: 1, end: 72, transcript: '' }] };
+assert.equal(E.highlightRatio(clip), 60 / 72);
+clip.highlights.push({ start: 60, end: 90 });
+assert.equal(E.highlightRatio(clip), 1);
+assert.equal(E.coverageScore(clip, 'transcript'), 1 / 72);
+clip.scenes.push({ start: 0, end: 1, transcript: 'duplicate' });
+assert.equal(E.coverageScore(clip, 'transcript'), 1 / 72);
+console.log('Video Insight: 4 assertions passed');
