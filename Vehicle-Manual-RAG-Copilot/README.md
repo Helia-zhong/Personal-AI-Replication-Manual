@@ -1,76 +1,33 @@
 # Vehicle Manual RAG Copilot
 
-Vehicle Manual RAG Copilot 是一个车辆手册问答助手。项目使用本地手册文本做检索，回答时展示引用片段，并在问题超出资料范围时给出拒答提示。
+基于本地车辆手册的证据约束问答。浏览器与 Python 使用唯一的 `docs/manual.md`，以连续中文双字词、英文/数字词、IDF 和别名归一化执行真实检索；答案引用原文，证据不足时拒答并移除无关引用。
 
-## 功能
+## 体验与运行
 
-- 本地车辆手册知识库。
-- 基于关键词、中文字符 n-gram 和 IDF 的轻量检索。
-- 返回答案、引用来源、相似度分数和建议追问。
-- 提供 FastAPI 后端接口。
-- 提供浏览器版问答界面，可直接打开 `web/index.html` 体验。
-
-## 快速运行
-
-### 浏览器演示
-
-直接打开：
-
-```text
-web/index.html
-```
-
-### 命令行检索
+通过 GitHub Pages 打开 `web/index.html`，或在仓库根目录运行 `python -m http.server 8000` 后访问。前端需 HTTP 加载手册，直接 file:// 打开会提示加载失败。
 
 ```bash
-cd Vehicle-Manual-RAG-Copilot
 python backend/rag_engine.py "胎压报警怎么办"
-```
-
-### 后端接口
-
-```bash
-cd Vehicle-Manual-RAG-Copilot/backend
+cd backend
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-启动后访问：
+FastAPI 默认 `http://127.0.0.1:8010`，提供 `/health`、`POST /api/query` 与 `GET /api/search?q=...`。
 
-```text
-http://127.0.0.1:8010/health
+## 证据判定
+
+至少命中 2 个不同检索词，且查询词覆盖不低于 25%，才返回手册原文。证据强度按覆盖程度分级，不是概率置信度。支持刹车/制动、水温/冷却液温度、ACC、LKA 别名。页面展示命中词与来源，避免编造关联章节推断。
+
+## 验证与边界
+
+```bash
+python -m unittest discover -s backend -p test_rag_engine.py -v
+node scripts/test_engine.js
 ```
 
-## 项目结构
+4 项 Python 测试含 6 条域内检索、7 条拒答和 10 问 JS/Python 完整答案一致性；Node 共 13 问、27 个断言。可用天气、银行账户、投影仪问题验证拒答。
 
-```text
-Vehicle-Manual-RAG-Copilot/
-├── README.md
-├── backend/
-│   ├── app.py
-│   ├── rag_engine.py
-│   └── requirements.txt
-├── docs/
-│   └── manual.md
-└── web/
-    └── index.html
-```
+[作品案例、三步体验与取舍](docs/portfolio.md)。这是一套无 LLM 的词法检索与原文回答系统，不是语义生成系统。8 段手册为自编演示，不对应官方车型资料；词法门槛仍可能漏检或误命中。
 
-## 技术栈
-
-- Python
-- FastAPI
-- Pydantic
-- Vanilla JavaScript
-- 本地文本检索
-
-## 可扩展方向
-
-- 替换为真实车辆说明书 PDF，并增加解析脚本。
-- 接入向量数据库或 SQLite FTS。
-- 接入 LLM 生成自然语言答案，同时保留引用来源。
-- 增加答案质量评估、拒答测试集和多轮问答记忆。
-
-## License
-
-本项目随仓库使用 MIT License，详见根目录 [LICENSE](../LICENSE)。
+MIT，见根目录 [LICENSE](../LICENSE)。
