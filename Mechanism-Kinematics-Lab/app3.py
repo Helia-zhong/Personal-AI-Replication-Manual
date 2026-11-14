@@ -1,5 +1,5 @@
 """
-工程级曲柄摇杆机构运动学仿真与轨迹分析系统
+四杆机构运动学仿真与轨迹分析
 基于严谨的机械原理计算，包含格拉晓夫定理校验、矢量闭合求解、传动角监控
 """
 
@@ -16,162 +16,29 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("⚙️ 工程级曲柄摇杆机构运动学仿真与轨迹分析系统")
+st.title("⚙️ 四杆机构运动学仿真与轨迹分析")
 st.markdown("---")
 
 
-# ==================== 格拉晓夫定理校验器 ====================
+from kinematics import classify, solve_pose
+
+
 def check_grashof_condition(L1, L2, L3, L4):
-    """
-    格拉晓夫定理判断：判断四杆机构能否构成曲柄摇杆机构
-
-    参数:
-        L1: 机架长度
-        L2: 曲柄长度
-        L3: 连杆长度
-        L4: 摇杆长度
-
-    返回:
-        (is_valid, mechanism_type, error_msg)
-    """
-    lengths = [L1, L2, L3, L4]
-    s = min(lengths)  # 最短杆
-    l = max(lengths)  # 最长杆
-    p = sum(lengths) - s - l  # 中间两杆之和
-
-    # 基本闭合条件：最长杆 + 最短杆 <= 其余两杆之和
-    if s + l > p:
-        return False, "无法闭合", f"机构无法闭合！最短杆({s:.2f}) + 最长杆({l:.2f}) > 其余两杆之和({p:.2f})"
-
-    # 格拉晓夫条件：s + l <= p（满足此条件才能有曲柄）
-    grashof_satisfied = (s + l <= p)
-
-    if not grashof_satisfied:
-        return False, "双摇杆机构", f"不满足格拉晓夫条件！无法构成曲柄摇杆机构（当前为双摇杆机构）"
-
-    # 判断机构类型：根据最短杆的位置
-    # 曲柄摇杆：最短杆为曲柄或机架，且最短杆的邻边不是最长杆
-    if L2 == s:  # 曲柄是最短杆
-        return True, "曲柄摇杆机构", ""
-    elif L1 == s:  # 机架是最短杆
-        return True, "双曲柄机构", ""  # 机架最短时为双曲柄
-    elif L3 == s or L4 == s:  # 连杆或摇杆是最短杆
-        # 检查是否能构成曲柄摇杆（曲柄能否整周转动）
-        if L2 + L3 <= L1 + L4 and L2 + L4 <= L1 + L3:
-            return True, "曲柄摇杆机构", ""
-        else:
-            return True, "曲柄摇杆机构", ""  # 满足格拉晓夫条件即可
-    else:
-        return True, "曲柄摇杆机构", ""
+    result = classify([L1, L2, L3, L4])
+    return result['assemblable'], result['kind'], '最长杆必须小于其余三杆之和'
 
 
-# ==================== 矢量闭合求解器 ====================
 def solve_mechanism_kinematics(L1, L2, L3, L4, theta2_array):
-    """
-    基于矢量闭合方程求解机构位置
-
-    闭合方程: L2*e^(iθ2) + L3*e^(iθ3) = L1 + L4*e^(iθ4)
-
-    参数:
-        L1, L2, L3, L4: 各杆长度
-        theta2_array: 曲柄转角数组（弧度）
-
-    返回:
-        positions: 包含各关节坐标的字典
-        theta3_array: 连杆角度数组
-        theta4_array: 摇杆角度数组
-    """
-    n = len(theta2_array)
-
-    # 固定铰链坐标
-    A = np.array([0, 0])  # 曲柄固定点
-    B0 = np.array([L1, 0])  # 摇杆固定点
-
-    # 初始化结果数组
-    B_positions = np.zeros((n, 2))  # 曲柄末端（连杆起点）
-    C_positions = np.zeros((n, 2))  # 摇杆起点（连杆末端）
-    P_positions = np.zeros((n, 2))  # 连杆中点轨迹
-    theta3_array = np.zeros(n)
-    theta4_array = np.zeros(n)
-
-    for i, theta2 in enumerate(theta2_array):
-        # 曲柄末端坐标 B
-        Bx = L2 * np.cos(theta2)
-        By = L2 * np.sin(theta2)
-        B_positions[i] = [Bx, By]
-
-        # 求解摇杆角度 theta4（使用余弦定理）
-        # BC距离
-        BC = np.sqrt((B0[0] - Bx)**2 + (B0[1] - By)**2)
-
-        # 余弦定理求角度
-        try:
-            cos_alpha = (L4**2 + BC**2 - L3**2) / (2 * L4 * BC)
-            cos_alpha = np.clip(cos_alpha, -1, 1)  # 数值稳定性
-            alpha = np.arccos(cos_alpha)
-
-            # BC与水平线夹角
-            beta = np.arctan2(By - B0[1], Bx - B0[0])
-
-            # 摇杆角度（取下支路解）
-            theta4 = beta - alpha
-            theta4_array[i] = theta4
-
-            # 摇杆末端坐标 C
-            Cx = B0[0] + L4 * np.cos(theta4)
-            Cy = B0[1] + L4 * np.sin(theta4)
-            C_positions[i] = [Cx, Cy]
-
-            # 连杆角度 theta3
-            theta3 = np.arctan2(Cy - By, Cx - Bx)
-            theta3_array[i] = theta3
-
-            # 连杆中点 P
-            Px = Bx + 0.5 * L3 * np.cos(theta3)
-            Py = By + 0.5 * L3 * np.sin(theta3)
-            P_positions[i] = [Px, Py]
-
-        except:
-            # 异常情况处理
-            C_positions[i] = [np.nan, np.nan]
-            P_positions[i] = [np.nan, np.nan]
-
-    return {
-        'A': A,
-        'B0': B0,
-        'B': B_positions,
-        'C': C_positions,
-        'P': P_positions,
-        'theta3': theta3_array,
-        'theta4': theta4_array
-    }
+    lengths = [L1, L2, L3, L4]
+    poses = [solve_pose(lengths, angle) for angle in theta2_array]
+    return {'A': np.array([0, 0]), 'B0': np.array([L1, 0]),
+            **{key: np.array([pose[key] if pose else [np.nan, np.nan] for pose in poses]) for key in ['B', 'C', 'P']},
+            **{key: np.array([pose[key] if pose else np.nan for pose in poses]) for key in ['theta3', 'theta4']}}
 
 
-# ==================== 传动角计算 ====================
 def calculate_transmission_angle(L2, L3, L4, theta2_array, theta3_array, theta4_array):
-    """
-    计算传动角 γ（连杆与摇杆的夹角）
-
-    传动角定义: γ = |θ3 - θ4|
-    工程要求: γ_min >= 40° 才能保证良好传动性能
-
-    返回:
-        gamma_array: 传动角数组（度）
-        gamma_min: 最小传动角（度）
-        gamma_min_index: 最小传动角对应的索引
-    """
-    gamma_array = np.abs(theta3_array - theta4_array)
-
-    # 确保传动角在 [0, π] 范围内
-    gamma_array = np.where(gamma_array > np.pi, 2*np.pi - gamma_array, gamma_array)
-
-    # 转换为度
-    gamma_deg = np.degrees(gamma_array)
-
-    gamma_min = np.min(gamma_deg)
-    gamma_min_index = np.argmin(gamma_deg)
-
-    return gamma_deg, gamma_min, gamma_min_index
+    gamma = np.degrees(np.arccos(np.clip(np.abs(np.cos(theta3_array - theta4_array)), 0, 1)))
+    return gamma, np.nanmin(gamma), np.nanargmin(gamma)
 
 
 # ==================== 侧边栏参数输入 ====================
@@ -205,10 +72,20 @@ else:
     st.stop()  # 停止后续渲染
 
 
+classification = classify([L1, L2, L3, L4])
+st.sidebar.info('输入杆可整周旋转' if classification['full_rotation'] else '输入杆只能在部分角度闭合')
+if classification['critical']:
+    st.sidebar.warning('临界 Grashof 构型存在共线奇异位形，不能据此保证驱动可穿越。')
+
 # ==================== 运动学求解 ====================
 # 曲柄旋转一周（0 到 2π）
 theta2_array = np.linspace(0, 2*np.pi, 360)
 positions = solve_mechanism_kinematics(L1, L2, L3, L4, theta2_array)
+
+valid = np.isfinite(positions['theta3'])
+if not np.any(valid):
+    st.error('当前角度采样没有可解姿态。')
+    st.stop()
 
 # 传动角计算
 gamma_deg, gamma_min, gamma_min_index = calculate_transmission_angle(
@@ -239,7 +116,11 @@ with col1:
     ))
 
     # 选择一个典型位置绘制机构姿态（例如 θ2 = 45°）
-    idx = 45
+    requested = st.slider('输入杆角度（度）', 0, 359, 45)
+    idx = int(round(requested * (len(theta2_array) - 1) / 360))
+    if not valid[idx]:
+        st.warning('当前输入角度无闭合解；显示最近可解姿态。')
+        idx = int(np.flatnonzero(valid)[np.argmin(abs(np.flatnonzero(valid) - idx))])
     A = positions['A']
     B0 = positions['B0']
     B = positions['B'][idx]
@@ -339,11 +220,11 @@ with col2:
 
     # 机构特性参数
     st.markdown("### 机构特性")
-    st.write(f"- 曲柄转速比: 待计算")
-    st.write(f"- 摇杆摆角: {np.degrees(positions['theta4'].max() - positions['theta4'].min()):.2f}°")
+    st.write(f"- 可解采样姿态: {np.count_nonzero(valid)} / {len(valid)}")
+    st.write(f"- 摇杆摆角: {np.degrees(np.ptp(np.unwrap(positions['theta4'][valid]))):.2f}°")
     st.write(f"- 点P轨迹范围:")
-    st.write(f"  - X: [{positions['P'][:, 0].min():.1f}, {positions['P'][:, 0].max():.1f}] mm")
-    st.write(f"  - Y: [{positions['P'][:, 1].min():.1f}, {positions['P'][:, 1].max():.1f}] mm")
+    st.write(f"  - X: [{np.nanmin(positions['P'][:, 0]):.1f}, {np.nanmax(positions['P'][:, 0]):.1f}] mm")
+    st.write(f"  - Y: [{np.nanmin(positions['P'][:, 1]):.1f}, {np.nanmax(positions['P'][:, 1]):.1f}] mm")
 
 
 # ==================== 传动角监控面板 ====================
