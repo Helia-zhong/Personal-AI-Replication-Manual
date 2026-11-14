@@ -1,0 +1,17 @@
+const assert = require('node:assert/strict');
+require('../web/engine.js');
+const E = globalThis.ConnectFourEngine;
+const board = E.newBoard();
+assert.equal(E.analyzeBoard(board, 1).search.nodes, 7);
+for (const depth of [0, -1, 7, 1.5, true]) assert.throws(() => E.analyzeBoard(board, depth));
+board[5] = [1, 1, 1, 1, 2, 2, 2];
+const terminal = E.analyzeBoard(board, 2);
+assert.equal(terminal.best_move.column, null);
+assert.equal(terminal.search.nodes, 0);
+assert.deepEqual(terminal.candidate_scores, []);
+const draw = Array.from({ length: 6 }, (_, row) => row % 2 === 0 ? [1, 1, 2, 2, 1, 1, 2] : [2, 2, 1, 1, 2, 2, 1]);
+const result = E.analyzeBoard(draw, 2);
+assert.deepEqual(result.terminal, { terminal: true, winner: 0 });
+assert.equal(result.best_move.column, null);
+assert.equal(result.best_move.score, 0);
+console.log('Connect Four: 12 assertions passed');

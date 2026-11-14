@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import sys
+import json
+import shutil
+import subprocess
 from pathlib import Path
 import unittest
 
@@ -8,10 +11,44 @@ import unittest
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 sys.path.append(str(PROJECT_DIR / "backend"))
 
-from connect_four import AI, HUMAN, analyze_board, build_report, deserialize_board, serialize_board, winning_move
+from connect_four import AI, HUMAN, analyze_board, build_report, deserialize_board, serialize_board, winning_move, load_samples
 
 
 class ConnectFourTests(unittest.TestCase):
+    def test_full_draw_board_has_no_move(self):
+        board = [[1, 1, 2, 2, 1, 1, 2] if row % 2 == 0 else [2, 2, 1, 1, 2, 2, 1] for row in range(6)]
+        result = analyze_board(board, depth=2)
+        self.assertEqual(result["terminal"], {"terminal": True, "winner": 0})
+        self.assertIsNone(result["best_move"]["column"])
+        self.assertEqual(result["best_move"]["score"], 0)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for cross-runtime parity")
+    def test_browser_python_search_parity(self):
+        script = "require('./web/engine.js'); const results=require('./data/sample_positions.json').map(s=>{ const a=ConnectFourEngine.analyzeBoard(s.board,4); delete a.search.elapsed_ms; return a; }); process.stdout.write(JSON.stringify(results));"
+        output = subprocess.check_output(["node", "-e", script], cwd=PROJECT_DIR)
+        expected = [analyze_board(sample["board"], 4) for sample in load_samples()]
+        for analysis in expected:
+            del analysis["search"]["elapsed_ms"]
+        self.assertEqual(json.loads(output), expected)
+
+    def test_terminal_board_has_no_move_or_search(self) -> None:
+        board = [[0] * 7 for _ in range(6)]
+        board[5] = [HUMAN] * 4 + [AI] * 3
+        result = analyze_board(board, depth=1)
+        self.assertIsNone(result["best_move"]["column"])
+        self.assertEqual(result["candidate_scores"], [])
+        self.assertEqual(result["best_move"]["score"], -1_000_000)
+        self.assertEqual(result["search"]["nodes"], 0)
+
+    def test_invalid_depth_rejected_and_depth_one_counts_seven_nodes(self) -> None:
+        board = [[0] * 7 for _ in range(6)]
+        for depth in (0, -1, 7, 1.5, True):
+            with self.assertRaises(ValueError):
+                analyze_board(board, depth=depth)
+        result = analyze_board(board, depth=1)
+        self.assertEqual(result["search"]["nodes"], 7)
+        self.assertEqual(result["search"]["cutoffs"], 0)
+
     def test_deserialize_board_round_trip(self) -> None:
         board = [
             [0, 0, 0, 0, 0, 0, 0],

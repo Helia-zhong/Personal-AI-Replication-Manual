@@ -150,3 +150,9 @@ JavaScript 基准可直接通过 Node 加载 `web/engine.js`，并与 `data/samp
 ## License
 
 本项目随仓库使用 [MIT License](../LICENSE)。
+
+## 搜索诊断与作品案例
+
+搜索实验室和 Markdown 报告展示实际访问节点、alpha-beta 剪枝次数与耗时。深度须为整数 1–6，终局不再生成后续候选。
+
+[问题、取舍、三步体验与边界](docs/portfolio.md)。Python 11 项测试含四个挑战的 JS/Python 搜索结果一致性；`node scripts/test_engine.js` 运行 12 个边界断言。当前启发式深度搜索并不保证最优解。

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+from time import perf_counter
 from pathlib import Path
 from typing import Any
 
@@ -179,10 +180,12 @@ def immediate_wins(board: list[list[int]], piece: int) -> list[int]:
     return wins
 
 
-def minimax(board: list[list[int]], depth: int, alpha: int, beta: int, maximizing: bool) -> dict[str, Any]:
+def minimax(board: list[list[int]], depth: int, alpha: int, beta: int, maximizing: bool, stats: dict | None = None) -> dict[str, Any]:
+    stats = stats if stats is not None else {"nodes": 0, "cutoffs": 0}
+    stats["nodes"] += 1
     terminal = terminal_state(board)
     moves = valid_moves(board)
-    if depth == 0 or terminal["terminal"]:
+    if depth <= 0 or terminal["terminal"]:
         if terminal["terminal"]:
             if terminal["winner"] == AI:
                 return {"column": None, "score": 1_000_000}
@@ -198,12 +201,13 @@ def minimax(board: list[list[int]], depth: int, alpha: int, beta: int, maximizin
         for col in ordered:
             trial = clone_board(board)
             drop_piece(trial, col, AI)
-            score = minimax(trial, depth - 1, alpha, beta, False)["score"]
+            score = minimax(trial, depth - 1, alpha, beta, False, stats)["score"]
             if score > value:
                 value = score
                 best_col = col
             alpha = max(alpha, value)
             if alpha >= beta:
+                stats["cutoffs"] += 1
                 break
         return {"column": best_col, "score": int(value)}
 
@@ -212,46 +216,59 @@ def minimax(board: list[list[int]], depth: int, alpha: int, beta: int, maximizin
     for col in ordered:
         trial = clone_board(board)
         drop_piece(trial, col, HUMAN)
-        score = minimax(trial, depth - 1, alpha, beta, True)["score"]
+        score = minimax(trial, depth - 1, alpha, beta, True, stats)["score"]
         if score < value:
             value = score
             best_col = col
         beta = min(beta, value)
         if alpha >= beta:
+            stats["cutoffs"] += 1
             break
     return {"column": best_col, "score": int(value)}
 
 
-def candidate_scores(board: list[list[int]], depth: int = 4) -> list[dict[str, Any]]:
+def candidate_scores(board: list[list[int]], depth: int = 4, stats: dict | None = None) -> list[dict[str, Any]]:
+    if type(depth) is not int or not 1 <= depth <= 6:
+        raise ValueError("Depth must be an integer between 1 and 6.")
+    if terminal_state(board)["terminal"]:
+        return []
+    stats = stats if stats is not None else {"nodes": 0, "cutoffs": 0}
     scores = []
     for col in ordered_moves(valid_moves(board)):
         trial = clone_board(board)
         drop_piece(trial, col, AI)
         if winning_move(trial, AI):
+            stats["nodes"] += 1
             score = 1_000_000
         else:
-            score = minimax(trial, depth - 1, -math.inf, math.inf, False)["score"]
+            score = minimax(trial, depth - 1, -math.inf, math.inf, False, stats)["score"]
         scores.append({"column": col, "score": int(score), "immediate_win": winning_move(trial, AI)})
     return sorted(scores, key=lambda item: item["score"], reverse=True)
 
 
 def analyze_board(board: list[list[int]], depth: int = 4) -> dict[str, Any]:
-    scores = candidate_scores(board, depth=depth)
-    best_move = scores[0] if scores else {"column": None, "score": 0, "immediate_win": False}
-    ai_wins = immediate_wins(board, AI)
-    human_threats = immediate_wins(board, HUMAN)
+    started = perf_counter()
+    stats = {"nodes": 0, "cutoffs": 0}
+    scores = candidate_scores(board, depth=depth, stats=stats)
     terminal = terminal_state(board)
+    terminal_score = 1_000_000 if terminal["winner"] == AI else -1_000_000 if terminal["winner"] == HUMAN else 0
+    best_move = scores[0] if scores else {"column": None, "score": terminal_score, "immediate_win": False}
+    ai_wins = [] if terminal["terminal"] else immediate_wins(board, AI)
+    human_threats = [] if terminal["terminal"] else immediate_wins(board, HUMAN)
     recommendation = "AI can press for a win." if ai_wins else "AI should balance control and threats."
     if human_threats:
         recommendation = f"Human threat columns: {', '.join(str(col + 1) for col in human_threats)}."
     if best_move["immediate_win"]:
         recommendation = f"AI has a direct win in column {best_move['column'] + 1}."
+    if terminal["terminal"]:
+        recommendation = "Game finished; no further move is legal."
 
     return {
         "board": board,
         "board_key": serialize_board(board),
         "board_ascii": board_to_ascii(board),
         "depth": depth,
+        "search": {**stats, "elapsed_ms": round((perf_counter() - started) * 1000, 3)},
         "terminal": terminal,
         "best_move": best_move,
         "candidate_scores": scores,
@@ -273,6 +290,7 @@ def build_report(title: str, analysis: dict[str, Any], history: list[str] | None
         f"# {title}",
         "",
         f"- Depth: {analysis['depth']}",
+        f"- Search: {analysis['search']['nodes']} nodes, {analysis['search']['cutoffs']} cutoffs, {analysis['search']['elapsed_ms']} ms",
         f"- Overall score: {analysis['overall']}",
         f"- Recommendation: {analysis['recommendation']}",
         f"- Board key: `{analysis['board_key']}`",

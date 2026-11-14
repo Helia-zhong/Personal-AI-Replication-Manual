@@ -393,7 +393,7 @@
       byId("humanThreatMetric").textContent = String(analysis.threats.human_threats.length);
       byId("aiWinMetric").textContent = String(analysis.threats.ai_wins.length);
       byId("recommendationTitle").textContent = title;
-      byId("recommendationDetail").textContent = detail;
+      byId("recommendationDetail").textContent = `${detail} 搜索 ${analysis.search.nodes.toLocaleString()} 节点 · ${analysis.search.cutoffs} 次剪枝 · ${analysis.search.elapsed_ms} ms`;
       byId("aiWinColumns").textContent = formatColumns(analysis.threats.ai_wins);
       byId("humanThreatColumns").textContent = formatColumns(analysis.threats.human_threats);
       byId("overallScore").textContent = formatScore(analysis.overall);

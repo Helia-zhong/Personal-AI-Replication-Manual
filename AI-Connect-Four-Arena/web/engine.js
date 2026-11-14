@@ -138,10 +138,11 @@
     });
   }
 
-  function minimax(board, depth, alpha, beta, maximizing) {
+  function minimax(board, depth, alpha, beta, maximizing, stats = { nodes: 0, cutoffs: 0 }) {
+    stats.nodes += 1;
     const terminal = terminalState(board);
     const moves = validMoves(board);
-    if (depth === 0 || terminal.terminal) {
+    if (depth <= 0 || terminal.terminal) {
       if (terminal.terminal) {
         if (terminal.winner === AI) return { column: null, score: 1000000 };
         if (terminal.winner === HUMAN) return { column: null, score: -1000000 };
@@ -157,13 +158,13 @@
       for (const col of ordered) {
         const trial = cloneBoard(board);
         dropPiece(trial, col, AI);
-        const score = minimax(trial, depth - 1, alpha, beta, false).score;
+        const score = minimax(trial, depth - 1, alpha, beta, false, stats).score;
         if (score > value) {
           value = score;
           bestCol = col;
         }
         alpha = Math.max(alpha, value);
-        if (alpha >= beta) break;
+        if (alpha >= beta) { stats.cutoffs += 1; break; }
       }
       return { column: bestCol, score: value };
     }
@@ -173,23 +174,26 @@
     for (const col of ordered) {
       const trial = cloneBoard(board);
       dropPiece(trial, col, HUMAN);
-      const score = minimax(trial, depth - 1, alpha, beta, true).score;
+      const score = minimax(trial, depth - 1, alpha, beta, true, stats).score;
       if (score < value) {
         value = score;
         bestCol = col;
       }
       beta = Math.min(beta, value);
-      if (alpha >= beta) break;
+      if (alpha >= beta) { stats.cutoffs += 1; break; }
     }
     return { column: bestCol, score: value };
   }
 
-  function candidateScores(board, depth = 4) {
+  function candidateScores(board, depth = 4, stats = { nodes: 0, cutoffs: 0 }) {
+    if (!Number.isInteger(depth) || depth < 1 || depth > 6) throw Error("Depth must be an integer between 1 and 6.");
+    if (terminalState(board).terminal) return [];
     return orderedMoves(validMoves(board)).map((col, order) => {
       const trial = cloneBoard(board);
       dropPiece(trial, col, AI);
       const immediateWin = winningMove(trial, AI);
-      const score = immediateWin ? 1000000 : minimax(trial, depth - 1, -Infinity, Infinity, false).score;
+      if (immediateWin) stats.nodes += 1;
+      const score = immediateWin ? 1000000 : minimax(trial, depth - 1, -Infinity, Infinity, false, stats).score;
       return { column: col, score, immediate_win: immediateWin, order };
     }).sort((left, right) => right.score - left.score || left.order - right.order)
       .map(({ order, ...item }) => item);
@@ -201,19 +205,25 @@
   }
 
   function analyzeBoard(board, depth = 4) {
-    const scores = candidateScores(board, depth);
-    const bestMove = scores[0] || { column: null, score: 0, immediate_win: false };
-    const aiWins = immediateWins(board, AI);
-    const humanThreats = immediateWins(board, HUMAN);
+    const started = performance.now();
+    const stats = { nodes: 0, cutoffs: 0 };
+    const scores = candidateScores(board, depth, stats);
+    const terminal = terminalState(board);
+    const terminalScore = terminal.winner === AI ? 1000000 : terminal.winner === HUMAN ? -1000000 : 0;
+    const bestMove = scores[0] || { column: null, score: terminalScore, immediate_win: false };
+    const aiWins = terminal.terminal ? [] : immediateWins(board, AI);
+    const humanThreats = terminal.terminal ? [] : immediateWins(board, HUMAN);
     let recommendation = aiWins.length ? "AI can press for a win." : "AI should balance control and threats.";
     if (humanThreats.length) recommendation = `Human threat columns: ${humanThreats.map((col) => col + 1).join(", ")}.`;
     if (bestMove.immediate_win) recommendation = `AI has a direct win in column ${bestMove.column + 1}.`;
+    if (terminal.terminal) recommendation = "Game finished; no further move is legal.";
     return {
       board: cloneBoard(board),
       board_key: serializeBoard(board),
       board_ascii: boardToAscii(board),
       depth,
-      terminal: terminalState(board),
+      search: { ...stats, elapsed_ms: Number((performance.now() - started).toFixed(3)) },
+      terminal,
       best_move: bestMove,
       candidate_scores: scores,
       threats: { ai_wins: aiWins, human_threats: humanThreats },
@@ -231,7 +241,7 @@
     const winnerLabel = winner === AI ? "AI" : winner === HUMAN ? "Human" : analysis.terminal.terminal ? "Draw" : "In progress";
     const bestMove = analysis.best_move;
     const lines = [
-      `# ${title}`, "", `- Depth: ${analysis.depth}`, `- Overall score: ${analysis.overall}`,
+      `# ${title}`, "", `- Depth: ${analysis.depth}`, `- Search: ${analysis.search.nodes} nodes, ${analysis.search.cutoffs} cutoffs, ${analysis.search.elapsed_ms} ms`, `- Overall score: ${analysis.overall}`,
       `- Recommendation: ${analysis.recommendation}`, `- Board key: \`${analysis.board_key}\``, "",
       "## Board", "```text", analysis.board_ascii, "```", "", "## Signals",
       `- AI winning columns: ${formatColumns(analysis.threats.ai_wins)}`,
