@@ -1,13 +1,13 @@
 # Parking Planner Lab
 
-Parking Planner Lab 是一个自动泊车路径规划实验室。项目通过栅格地图、障碍物、A* 搜索和路径平滑展示从起点到车位目标点的规划过程。
+Parking Planner Lab 是一个点机器人栅格路径搜索实验室。通过障碍物、A* 与插值回放展示从起点到车位目标点的搜索过程。[案例与验证](docs/portfolio.md)。
 
 ## 功能
 
 - 支持不同泊车场景：平行车位、窄车位、障碍物遮挡。
 - 使用 A* 在栅格地图中搜索可行路径。
-- 对离散路径进行简化和平滑，生成更适合展示的轨迹。
-- 提供动画回放，展示车辆沿轨迹移动。
+- 校验地图边界、端点占用，禁止对角切角；提供封闭目标的失败场景。
+- 对折线路径进行同方向简化与分段插值，用点标记回放；不声称曲率连续。
 - 提供 Python 版本路径规划脚本，便于验证算法逻辑。
 - 浏览器页面可直接打开 `web/index.html`。
 
@@ -27,6 +27,8 @@ web/index.html
 cd Parking-Planner-Lab
 python algorithms/path_planner.py
 ```
+
+测试：`python -m unittest discover -s algorithms -p "test_*.py"`（4 项）；`node --test web/engine.test.cjs`（3 项），均已通过。路径长度单位为格，未考虑车身包络、朝向、转向半径或换挡，点路径可达不代表真实车辆可泊入。
 
 ## 项目结构
 

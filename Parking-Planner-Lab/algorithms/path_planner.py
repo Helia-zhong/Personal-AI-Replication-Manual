@@ -17,6 +17,11 @@ def neighbors(point: Point, width: int, height: int) -> Iterable[Point]:
 
 
 def astar(width: int, height: int, start: Point, goal: Point, obstacles: set[Point]) -> list[Point]:
+    def valid(point: Point) -> bool:
+        return all(isinstance(v, int) for v in point) and 0 <= point[0] < width and 0 <= point[1] < height and point not in obstacles
+
+    if width <= 0 or height <= 0 or not valid(start) or not valid(goal):
+        return []
     queue: list[tuple[float, Point]] = []
     heappush(queue, (0, start))
     came_from: dict[Point, Point | None] = {start: None}
@@ -29,6 +34,9 @@ def astar(width: int, height: int, start: Point, goal: Point, obstacles: set[Poi
 
         for nxt in neighbors(current, width, height):
             if nxt in obstacles:
+                continue
+            dx, dy = nxt[0] - current[0], nxt[1] - current[1]
+            if dx and dy and ((current[0] + dx, current[1]) in obstacles or (current[0], current[1] + dy) in obstacles):
                 continue
             step = hypot(nxt[0] - current[0], nxt[1] - current[1])
             new_cost = cost_so_far[current] + step

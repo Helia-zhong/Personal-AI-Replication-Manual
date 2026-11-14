@@ -62,7 +62,7 @@
   <main class="shell">
     <header>
       <h1>Parking Planner Lab 自动泊车路径规划实验室</h1>
-      <p class="subtitle">在栅格地图中配置车位和障碍物，使用 A* 搜索可行路径，再进行路径简化和平滑回放。</p>
+      <p class="subtitle">切换栅格障碍物场景，用 A* 搜索点机器人路径，对比可达与封闭目标，并沿简化折线插值回放。</p>
     </header>
 
     <section class="layout">
@@ -73,14 +73,14 @@
           <select id="scenario">
             <option value="parallel">平行车位</option>
             <option value="narrow">窄车位</option>
-            <option value="blocked">障碍物遮挡</option>
+            <option value="blocked">障碍物遮挡</option><option value="sealed">封闭目标（无路径）</option>
           </select>
         </div>
         <div class="button-grid">
           <button class="primary" id="planBtn" type="button">重新规划</button>
           <button id="playBtn" type="button">动画回放</button>
         </div>
-        <p class="note">本实验室使用栅格 A* 展示路径搜索流程。真实车辆泊车还需要结合车辆运动学、最小转弯半径和闭环控制。</p>
+        <p class="note">点机器人栅格 A*：禁止穿越障碍与对角切角，路径长度单位为格。回放仅对直线段插值，拐角仍不连续；未验证车身包络和最小转弯半径，不代表车辆可泊入。</p>
       </aside>
 
       <section class="panel">
@@ -102,6 +102,7 @@
     </section>
   </main>
 
+  <script src="engine.js"></script>
   <script>
     const width = 30;
     const height = 18;
@@ -110,6 +111,7 @@
     let animating = false;
 
     const scenarios = {
+      sealed: {start:[2,14],goal:[25,4],slot:{x:23,y:2,w:5,h:5},obstacles:[{x:24,y:3,w:3,h:1},{x:24,y:5,w:3,h:1},{x:24,y:4,w:1,h:1},{x:26,y:4,w:1,h:1}]},
       parallel: {
         start: [2, 14],
         goal: [26, 4],
@@ -144,105 +146,7 @@
       }
     };
 
-    function obstacleSet(rects) {
-      const set = new Set();
-      rects.forEach(rect => {
-        for (let x = rect.x; x < rect.x + rect.w; x += 1) {
-          for (let y = rect.y; y < rect.y + rect.h; y += 1) {
-            set.add(`${x},${y}`);
-          }
-        }
-      });
-      return set;
-    }
-
-    function neighbors(point) {
-      const [x, y] = point;
-      const result = [];
-      for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx >= 0 && nx < width && ny >= 0 && ny < height) result.push([nx, ny]);
-      }
-      return result;
-    }
-
-    function dist(a, b) {
-      return Math.hypot(a[0] - b[0], a[1] - b[1]);
-    }
-
-    function key(p) {
-      return `${p[0]},${p[1]}`;
-    }
-
-    function astar(scene) {
-      const blocked = obstacleSet(scene.obstacles);
-      const start = scene.start;
-      const goal = scene.goal;
-      const open = [{ p: start, f: 0 }];
-      const came = new Map([[key(start), null]]);
-      const cost = new Map([[key(start), 0]]);
-      const visited = [];
-
-      while (open.length) {
-        open.sort((a, b) => a.f - b.f);
-        const current = open.shift().p;
-        visited.push(current);
-        if (key(current) === key(goal)) break;
-
-        for (const next of neighbors(current)) {
-          const nk = key(next);
-          if (blocked.has(nk)) continue;
-          const newCost = cost.get(key(current)) + dist(current, next);
-          if (!cost.has(nk) || newCost < cost.get(nk)) {
-            cost.set(nk, newCost);
-            came.set(nk, current);
-            open.push({ p: next, f: newCost + dist(next, goal) });
-          }
-        }
-      }
-
-      const path = [];
-      let cur = goal;
-      if (!came.has(key(goal))) return { path, visited };
-      while (cur) {
-        path.push(cur);
-        cur = came.get(key(cur));
-      }
-      path.reverse();
-      return { path, visited };
-    }
-
-    function simplify(path) {
-      if (path.length <= 2) return path;
-      const out = [path[0]];
-      let lastDir = null;
-      for (let i = 1; i < path.length; i += 1) {
-        const dir = [path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]].join(',');
-        if (lastDir && dir !== lastDir) out.push(path[i - 1]);
-        lastDir = dir;
-      }
-      out.push(path[path.length - 1]);
-      return out;
-    }
-
-    function smooth(points) {
-      if (points.length < 2) return points;
-      const smoothed = [];
-      for (let i = 0; i < points.length - 1; i += 1) {
-        const a = points[i];
-        const b = points[i + 1];
-        const steps = Math.max(6, Math.round(dist(a, b) * 4));
-        for (let j = 0; j < steps; j += 1) {
-          const t = j / steps;
-          const ease = t * t * (3 - 2 * t);
-          smoothed.push([a[0] + (b[0] - a[0]) * ease, a[1] + (b[1] - a[1]) * ease]);
-        }
-      }
-      smoothed.push(points[points.length - 1]);
-      return smoothed;
-    }
-
+    const { astar, simplify, smooth, dist } = ParkingEngine;
     function setupCanvas() {
       const ratio = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
@@ -332,19 +236,9 @@
 
       if (carIndex !== null && smoothPath.length) {
         const p = smoothPath[Math.min(carIndex, smoothPath.length - 1)];
-        const next = smoothPath[Math.min(carIndex + 1, smoothPath.length - 1)] || p;
-        const angle = Math.atan2(next[1] - p[1], next[0] - p[0]);
-        ctx.save();
-        ctx.translate(px(p[0] + .5), py(p[1] + .5));
-        ctx.rotate(angle);
-        ctx.fillStyle = 'rgba(20,125,100,.18)';
-        ctx.strokeStyle = '#147d64';
-        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(-cell * .8, -cell * .42, cell * 1.6, cell * .84, 6);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
+        ctx.arc(px(p[0] + .5), py(p[1] + .5), cell * .22, 0, Math.PI * 2);
+        ctx.fillStyle = '#2563eb'; ctx.fill();
       }
     }
 
@@ -358,7 +252,7 @@
       document.getElementById('pathLen').textContent = result.path.length ? length.toFixed(1) : '-';
       document.getElementById('visitedCount').textContent = result.visited.length;
       document.getElementById('turnCount').textContent = Math.max(0, simple.length - 2);
-      document.getElementById('planStatus').textContent = result.path.length ? '可行' : '失败';
+      document.getElementById('planStatus').textContent = result.path.length ? '点路径可达' : '无路径';
       draw();
     }
 
