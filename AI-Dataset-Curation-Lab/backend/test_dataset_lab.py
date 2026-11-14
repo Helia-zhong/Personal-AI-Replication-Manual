@@ -1,13 +1,43 @@
 from __future__ import annotations
 
 import os
+import json
+import shutil
+import subprocess
+from pathlib import Path
 import tempfile
 import unittest
 
-from dataset_lab import audit_dataset, get_dataset
+from dataset_lab import audit_all, audit_dataset, get_dataset, response_is_json_like, format_score, length_score, build_leakage_pairs, build_similarity_groups
 
 
 class AuditTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for cross-runtime parity")
+    def test_browser_python_audit_parity(self):
+        script = "require('./web/app.js'); const e=globalThis.DatasetLabCore; e.DATASETS.splice(0,e.DATASETS.length,...require('./data/datasets.json')); process.stdout.write(JSON.stringify(e.auditAll()));"
+        output = subprocess.check_output(["node", "-e", script], cwd=Path(__file__).resolve().parents[1])
+        self.assertEqual(json.loads(output), audit_all())
+
+    def test_json_parser_rejects_invalid_objects_and_accepts_nested_objects(self) -> None:
+        for invalid in ['{broken: yes}', '{"x": NaN}', '[]', 'null', '{"x":1} trailing']:
+            self.assertFalse(response_is_json_like(invalid), invalid)
+        self.assertTrue(response_is_json_like('{"nested":{"x":1}}'))
+
+    def test_shared_prompt_with_distinct_evidence_is_not_leakage(self) -> None:
+        samples = [dict(id="a", split="train", instruction="Summarize the notes", source="cats play"),
+                   dict(id="b", split="test", instruction="Summarize the notes", source="solar wind")]
+        self.assertEqual(build_leakage_pairs(samples), [])
+        self.assertEqual(build_similarity_groups(samples), [])
+        samples[1]["source"] = samples[0]["source"]
+        self.assertEqual(len(build_leakage_pairs(samples)), 1)
+
+    def test_summary_ratio_uses_source_not_short_prompt(self) -> None:
+        sample = dict(instruction="Summarize", response="a" * 30, source="a" * 100, label="concise")
+        self.assertEqual(format_score(sample, {"task_type": "summarization"}), 1)
+        self.assertEqual(length_score(sample, {"task_type": "summarization"}), 1)
+        sample["source"] = ""
+        self.assertEqual(length_score(sample, {"task_type": "summarization"}), 0)
+
     def test_audit_has_quality_and_integrity_signals(self) -> None:
         report = audit_dataset(get_dataset("support-qa-playbook"))
         self.assertEqual(report["metrics"]["sample_count"], 5)

@@ -56,8 +56,9 @@ overall = 0.32 * format_fit
 
 ### 重复与泄漏
 
-- 指令 Jaccard 相似度达到 `0.88` 时进入同一重复聚类。
-- 不同 split 的指令相似度达到 `0.90` 时记录为泄漏对。
+- 有来源时比较 `min(Jaccard(instruction), Jaccard(source))`；同模板但来源不同不再直接判重。两侧均无来源时退回指令相似度，一侧缺来源时不判来源一致。
+- 相似度达到 `0.88` 时进入重复聚类，不同 split 达到 `0.90` 时记录泄漏对。
+- JSON 格式使用严格对象解析，支持嵌套对象并拒绝非法常量；摘要压缩率以 source 原文长度为分母，缺原文不得分。
 - 来源缺失、跨集泄漏、拒答边界错误和非法标签属于高严重度问题。
 - 格式偏差、摘要长度异常、标签错配和来源支持度弱属于中严重度问题。
 
@@ -67,10 +68,10 @@ overall = 0.32 * format_fit
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Support QA Playbook | 0.5228 | 80% | 80% | 40% | 1 |
 | Contract Extraction Kit | 0.5269 | 80% | 60% | 40% | 1 |
-| Meeting Summary Set | 0.2414 | 80% | 0% | 60% | 2 |
+| Meeting Summary Set | 0.2182 | 80% | 0% | 60% | 2 |
 | Intent Classification Pack | 0.5912 | 100% | 60% | 40% | 1 |
 
-组合指标为 4 个数据集、20 条样本、平均质量 `0.4706`、平均来源覆盖 `0.85` 和 5 组跨 split 泄漏。当前四个数据集均因泄漏或高严重度问题被标记为高风险。
+组合指标为 4 个数据集、20 条样本、平均质量 `0.4648`、平均来源覆盖 `0.85` 和 5 组跨 split 泄漏。当前四个数据集均因泄漏或高严重度问题被标记为高风险。
 
 ## 发布门禁
 
@@ -174,3 +175,7 @@ AI-Dataset-Curation-Lab/
 ## License
 
 本项目随仓库使用 MIT License，详见根目录 [LICENSE](../LICENSE)。
+
+## 作品案例与回归验证
+
+[问题、取舍、三步体验与边界](docs/portfolio.md)。运行 `python -m unittest discover -s backend -p test_dataset_lab.py -v`（8 项）与 `node scripts/test_engine.js`（6 个断言），包含前后端完整审计报告一致性。

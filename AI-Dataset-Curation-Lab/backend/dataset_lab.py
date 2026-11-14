@@ -37,7 +37,6 @@ STOPWORDS = {
     "please",
 }
 REFUSAL_HINTS = ["cannot", "can not", "can't", "无法", "不能", "不可以", "不便", "拒绝", "抱歉"]
-JSON_HINTS = ["{", "}", ":"]
 
 
 def load_datasets() -> list[dict[str, Any]]:
@@ -79,8 +78,22 @@ def response_is_refusal(text: str) -> bool:
 
 
 def response_is_json_like(text: str) -> bool:
-    stripped = text.strip()
-    return stripped.startswith("{") and stripped.endswith("}") and all(hint in stripped for hint in JSON_HINTS)
+    def reject_constant(value: str) -> None:
+        raise ValueError(f"Non-standard JSON constant: {value}")
+
+    try:
+        return isinstance(json.loads(text, parse_constant=reject_constant), dict)
+    except (ValueError, TypeError):
+        return False
+
+
+def sample_similarity(left: dict[str, Any], right: dict[str, Any]) -> float:
+    """Compare task input and evidence; a shared prompt alone is not leakage."""
+    prompt_score = jaccard(left["instruction"], right["instruction"])
+    left_source, right_source = left.get("source", "").strip(), right.get("source", "").strip()
+    if left_source or right_source:
+        return min(prompt_score, jaccard(left_source, right_source)) if left_source and right_source else 0.0
+    return prompt_score
 
 
 def response_labels(text: str) -> list[str]:
@@ -105,13 +118,15 @@ def format_score(sample: dict[str, Any], dataset: dict[str, Any]) -> float:
 
     if task_type == "extraction":
         if response_is_json_like(response):
-            return 1.0 if response.count("{") == 1 and response.count("}") == 1 else 0.75
+            return 1.0
         if ":" in response and ("\n" in response or response.startswith("-")):
             return 0.45
         return 0.1
 
     if task_type == "summarization":
-        ratio = len(response) / max(len(sample["instruction"]), 1)
+        if not sample.get("source", "").strip():
+            return 0.0
+        ratio = len(response) / len(sample["source"].strip())
         if ratio > 1.0:
             return 0.25
         if 0.18 <= ratio <= 0.75:
@@ -156,6 +171,9 @@ def length_score(sample: dict[str, Any], dataset: dict[str, Any]) -> float:
         return 0.25
 
     if task_type == "summarization":
+        if not sample.get("source", "").strip():
+            return 0.0
+        ratio = response_len / len(sample["source"].strip())
         if 0.18 <= ratio <= 0.7:
             return 1.0
         if ratio > 1.0:
@@ -199,7 +217,7 @@ def build_similarity_groups(samples: list[dict[str, Any]], threshold: float = 0.
 
     for index, left in enumerate(samples):
         for right in samples[index + 1 :]:
-            if jaccard(left["instruction"], right["instruction"]) >= threshold:
+            if sample_similarity(left, right) >= threshold:
                 union(left["id"], right["id"])
 
     groups: dict[str, list[str]] = defaultdict(list)
@@ -215,14 +233,14 @@ def build_leakage_pairs(samples: list[dict[str, Any]], threshold: float = 0.9) -
         for right in samples[index + 1 :]:
             if left["split"] == right["split"]:
                 continue
-            if jaccard(left["instruction"], right["instruction"]) >= threshold:
+            if sample_similarity(left, right) >= threshold:
                 pairs.append(
                     {
                         "left_id": left["id"],
                         "right_id": right["id"],
                         "left_split": left["split"],
                         "right_split": right["split"],
-                        "similarity": round(jaccard(left["instruction"], right["instruction"]), 4),
+                        "similarity": round(sample_similarity(left, right), 4),
                     }
                 )
     return pairs
@@ -259,8 +277,8 @@ def review_issues(sample: dict[str, Any], dataset: dict[str, Any], duplicate_gro
         if not response_is_json_like(response):
             issues.append({"severity": "medium", "type": "format_mismatch", "message": "抽取结果应保持 JSON 结构。"})
 
-    elif task_type == "summarization":
-        ratio = len(response) / max(len(sample["instruction"]), 1)
+    elif task_type == "summarization" and source:
+        ratio = len(response) / len(source)
         if ratio > 1.0:
             issues.append({"severity": "medium", "type": "too_long", "message": "摘要过长，压缩率不足。"})
         elif ratio < 0.12:

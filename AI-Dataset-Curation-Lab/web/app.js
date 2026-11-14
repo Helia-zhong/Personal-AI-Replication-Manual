@@ -68,8 +68,18 @@
   }
 
   function responseIsJsonLike(text) {
-    const stripped = (text || "").trim();
-    return stripped.startsWith("{") && stripped.endsWith("}") && ["{", "}", ":"].every((hint) => stripped.includes(hint));
+    try {
+      const parsed = JSON.parse(text);
+      return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed);
+    } catch (_) { return false; }
+  }
+
+  function sampleSimilarity(left, right) {
+    const prompt = jaccard(left.instruction, right.instruction);
+    const leftSource = (left.source || "").trim();
+    const rightSource = (right.source || "").trim();
+    if (leftSource || rightSource) return leftSource && rightSource ? Math.min(prompt, jaccard(leftSource, rightSource)) : 0;
+    return prompt;
   }
 
   function responseLabels(text) {
@@ -87,12 +97,13 @@
       return 0.5;
     }
     if (taskType === "extraction") {
-      if (responseIsJsonLike(response)) return response.split("{").length - 1 === 1 && response.split("}").length - 1 === 1 ? 1 : 0.75;
+      if (responseIsJsonLike(response)) return 1;
       if (response.includes(":") && (response.includes("\n") || response.startsWith("-"))) return 0.45;
       return 0.1;
     }
     if (taskType === "summarization") {
-      const ratio = response.length / Math.max(sample.instruction.length, 1);
+      if (!(sample.source || "").trim()) return 0;
+      const ratio = response.length / sample.source.trim().length;
       if (ratio > 1) return 0.25;
       if (ratio >= 0.18 && ratio <= 0.75) return 1;
       if (ratio < 0.12) return 0.35;
@@ -111,7 +122,7 @@
   function lengthScore(sample, dataset) {
     const instructionLength = Math.max(sample.instruction.trim().length, 1);
     const responseLength = sample.response.trim().length;
-    const ratio = responseLength / instructionLength;
+    let ratio = responseLength / instructionLength;
     if (dataset.task_type === "qa") {
       if (ratio >= 0.25 && ratio <= 1.05) return 1;
       if (ratio < 0.16) return 0.4;
@@ -122,6 +133,8 @@
       return ratio >= 0.15 && ratio <= 1 ? 0.55 : 0.25;
     }
     if (dataset.task_type === "summarization") {
+      if (!(sample.source || "").trim()) return 0;
+      ratio = responseLength / sample.source.trim().length;
       if (ratio >= 0.18 && ratio <= 0.7) return 1;
       if (ratio > 1) return 0.2;
       if (ratio < 0.12) return 0.35;
@@ -157,7 +170,7 @@
       if (leftRoot !== rightRoot) parent.set(rightRoot, leftRoot);
     };
     samples.forEach((left, index) => samples.slice(index + 1).forEach((right) => {
-      if (jaccard(left.instruction, right.instruction) >= threshold) union(left.id, right.id);
+      if (sampleSimilarity(left, right) >= threshold) union(left.id, right.id);
     }));
     const groups = new Map();
     samples.forEach((sample) => {
@@ -172,7 +185,7 @@
     const pairs = [];
     samples.forEach((left, index) => samples.slice(index + 1).forEach((right) => {
       if (left.split === right.split) return;
-      const similarity = jaccard(left.instruction, right.instruction);
+      const similarity = sampleSimilarity(left, right);
       if (similarity >= threshold) pairs.push({ left_id: left.id, right_id: right.id, left_split: left.split, right_split: right.split, similarity: Number(similarity.toFixed(4)) });
     }));
     return pairs;
@@ -194,8 +207,8 @@
       if (label === "abstain" && !responseIsRefusal(response)) issues.push({ severity: "high", type: "refusal_missing", message: "应拒答却给出了实质答案。" });
     } else if (dataset.task_type === "extraction" && !responseIsJsonLike(response)) {
       issues.push({ severity: "medium", type: "format_mismatch", message: "抽取结果应保持 JSON 结构。" });
-    } else if (dataset.task_type === "summarization") {
-      const ratio = response.length / Math.max(sample.instruction.length, 1);
+    } else if (dataset.task_type === "summarization" && source) {
+      const ratio = response.length / source.length;
       if (ratio > 1) issues.push({ severity: "medium", type: "too_long", message: "摘要过长，压缩率不足。" });
       else if (ratio < 0.12) issues.push({ severity: "medium", type: "too_short", message: "摘要过短，信息压缩过头。" });
     } else if (dataset.task_type === "classification") {

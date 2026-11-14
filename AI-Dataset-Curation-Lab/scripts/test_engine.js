@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+require('../web/app.js');
+const E = globalThis.DatasetLabCore;
+const extraction = { task_type: 'extraction' };
+const sample = { instruction: 'Extract', response: '{broken: yes}', source: 'source', label: 'structured' };
+assert.equal(E.formatScore(sample, extraction), 0.1);
+assert.equal(E.formatScore({ ...sample, response: '{"x":NaN}' }, extraction), 0.1);
+assert.equal(E.formatScore({ ...sample, response: '{"nested":{"x":1}}' }, extraction), 1);
+const pair = [{ id: 'a', split: 'train', instruction: 'Summarize notes', source: 'cats play' }, { id: 'b', split: 'test', instruction: 'Summarize notes', source: 'solar wind' }];
+assert.equal(E.buildLeakagePairs(pair).length, 0);
+pair[1].source = pair[0].source;
+assert.equal(E.buildLeakagePairs(pair).length, 1);
+assert.equal(E.lengthScore({ ...sample, source: 'a'.repeat(100), response: 'a'.repeat(30) }, { task_type: 'summarization' }), 1);
+console.log('Dataset: 6 assertions passed');
