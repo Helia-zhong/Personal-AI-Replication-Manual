@@ -1,5 +1,7 @@
 # Agent Run Monitor
 
+[工程案例与验证](docs/portfolio.md)
+
 Agent Run Monitor 将 Python 工作流的步骤记录转成可检查的运行时间线、异常定位和成本预算报告。它支持实际采集、JSON 导入、SQLite 持久化和四个联动页面。
 
 [在线演示](https://helia-zhong.github.io/Personal-AI-Replication-Manual/Agent-Run-Monitor/web/index.html) · [验证记录](docs/validation.md)

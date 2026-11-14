@@ -65,6 +65,7 @@ class MetricsTests(unittest.TestCase):
 class ContractTests(unittest.TestCase):
     def test_reject_invalid_traces(self):
         for field, value in [("duration_ms", -1), ("duration_ms", float("nan")),
+                             ("duration_ms", "100"), ("duration_ms", True), ("cost_usd", "0.1"),
                              ("tokens_in", 1.5), ("retries", True), ("status", "running")]:
             with self.subTest(field=field, value=value):
                 run = fixture()

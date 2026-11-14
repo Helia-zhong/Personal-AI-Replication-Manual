@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Identifier = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_.-]{1,100}$")]
 Count = Annotated[int, Field(strict=True, ge=0, le=1_000_000_000)]
-Number = Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False)]
+Number = Annotated[float, Field(strict=True, ge=0, le=1_000_000_000, allow_inf_nan=False)]
 
 
 class Step(BaseModel):
