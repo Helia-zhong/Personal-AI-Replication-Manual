@@ -11,9 +11,9 @@
     "precision_at_k": 0.3333,
     "mrr": 1.0,
     "citation_recall": 0.9,
-    "citation_precision": 0.3333,
+    "citation_precision": 0.5,
     "keyword_coverage": 0.5167,
-    "overall": 0.6917
+    "overall": 0.725
   },
   "results": [
     {
@@ -159,9 +159,9 @@
         "precision_at_k": 0.3333,
         "mrr": 1.0,
         "citation_recall": 1.0,
-        "citation_precision": 0.3333,
+        "citation_precision": 0.5,
         "keyword_coverage": 0.3333,
-        "overall": 0.6667
+        "overall": 0.7
       },
       "keyword_hits": [
         "语义完整"
@@ -177,6 +177,11 @@
           "上下文",
           "检索精度"
         ],
+        "answer_cited_doc_ids": [
+          "kb-001",
+          "kb-003"
+        ],
+        "unsupported_answer_citations": [],
         "failure_reasons": [
           "irrelevant_source_retrieved",
           "answer_keyword_missing"
@@ -374,9 +379,9 @@
         "precision_at_k": 0.3333,
         "mrr": 1.0,
         "citation_recall": 1.0,
-        "citation_precision": 0.3333,
+        "citation_precision": 0.5,
         "keyword_coverage": 1.0,
-        "overall": 0.8667
+        "overall": 0.9
       },
       "keyword_hits": [
         "信息不足",
@@ -391,6 +396,11 @@
           "kb-005"
         ],
         "missing_terms": [],
+        "answer_cited_doc_ids": [
+          "kb-002",
+          "kb-005"
+        ],
+        "unsupported_answer_citations": [],
         "failure_reasons": [
           "irrelevant_source_retrieved"
         ]
@@ -550,9 +560,9 @@
         "precision_at_k": 0.3333,
         "mrr": 1.0,
         "citation_recall": 1.0,
-        "citation_precision": 0.3333,
+        "citation_precision": 0.5,
         "keyword_coverage": 0.3333,
-        "overall": 0.6667
+        "overall": 0.7
       },
       "keyword_hits": [
         "脱敏"
@@ -568,6 +578,11 @@
           "权限边界",
           "审计记录"
         ],
+        "answer_cited_doc_ids": [
+          "kb-003",
+          "kb-005"
+        ],
+        "unsupported_answer_citations": [],
         "failure_reasons": [
           "irrelevant_source_retrieved",
           "answer_keyword_missing"
@@ -692,9 +707,9 @@
         "precision_at_k": 0.3333,
         "mrr": 1.0,
         "citation_recall": 1.0,
-        "citation_precision": 0.3333,
+        "citation_precision": 0.5,
         "keyword_coverage": 0.6667,
-        "overall": 0.7667
+        "overall": 0.8
       },
       "keyword_hits": [
         "语义相近",
@@ -710,6 +725,11 @@
         "missing_terms": [
           "重新排序"
         ],
+        "answer_cited_doc_ids": [
+          "kb-003",
+          "kb-004"
+        ],
+        "unsupported_answer_citations": [],
         "failure_reasons": [
           "irrelevant_source_retrieved",
           "answer_keyword_missing"
@@ -878,9 +898,9 @@
         "precision_at_k": 0.3333,
         "mrr": 1.0,
         "citation_recall": 0.5,
-        "citation_precision": 0.3333,
+        "citation_precision": 0.5,
         "keyword_coverage": 0.25,
-        "overall": 0.4917
+        "overall": 0.525
       },
       "keyword_hits": [
         "用户反馈"
@@ -899,6 +919,11 @@
           "召回率",
           "人工复核"
         ],
+        "answer_cited_doc_ids": [
+          "kb-001",
+          "kb-005"
+        ],
+        "unsupported_answer_citations": [],
         "failure_reasons": [
           "expected_source_missing",
           "irrelevant_source_retrieved",

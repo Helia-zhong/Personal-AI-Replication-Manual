@@ -6,6 +6,8 @@ RAG Evaluation Studio 是一个面向检索增强生成系统的可复现实验�
 
 ## 在线入口
 
+[工程案例与验证](docs/portfolio.md)
+
 <https://helia-zhong.github.io/Personal-AI-Replication-Manual/RAG-Evaluation-Studio/web/index.html>
 
 ## 页面结构
@@ -96,7 +98,9 @@ overall = citation_recall × 0.30
         + MRR × 0.10
 ```
 
-`Recall@K` 衡量期望来源被召回的比例；`Precision@K` 衡量候选来源中有效来源的比例；`MRR` 关注首个期望来源的排名；`keyword_coverage` 检查答案是否覆盖标注要点。评测结果额外保留失败原因，避免只看一个汇总数字。
+`Recall@K` 衡量期望来源被召回的比例；`Precision@K` 衡量候选来源中有效来源的比例；`MRR` 关注首个期望来源的排名。`citation_recall` 与 `citation_precision` 单独解析答案中的引用 ID，只有同时属于期望来源且实际召回的引用才计入有效引用；无引用为零分，未召回的引用另记诊断。`keyword_coverage` 检查答案是否覆盖标注要点。
+
+这些引用指标检查 ID 关联，不证明每句话得到语义支持。生成失败时综合分为零，同时保留可用的检索指标、错误、耗时和未知 Token。浏览器链路耗时来自本次 `performance.now()` 测量，不包含人为动画等待或模型调用。
 
 ## 项目结构
 

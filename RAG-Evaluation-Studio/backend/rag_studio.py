@@ -109,11 +109,11 @@ class RetrievalIndex:
                 "contributions": contributions,
             })
         ranked.sort(key=lambda item: (-item["score"], item["id"]))
-        filtered = [item for item in ranked if item["score"] >= min_score]
+        filtered = [item for item in ranked if item["score"] > 0 and item["score"] >= min_score]
         results = filtered[:top_k]
         for rank, item in enumerate(results, start=1):
             item["rank"] = rank
-            item["truncated"] = len(filtered) > rank
+            item["truncated"] = len(filtered) > len(results)
             item["query_tokens"] = query_tokens
         return results
 
@@ -125,7 +125,7 @@ def retrieve(
     min_score: float = 0,
     index: RetrievalIndex | None = None,
 ) -> list[dict[str, Any]]:
-    return (index or RetrievalIndex(corpus or load_corpus())).search(question, top_k=top_k, min_score=min_score)
+    return (index or RetrievalIndex(load_corpus() if corpus is None else corpus)).search(question, top_k=top_k, min_score=min_score)
 
 
 def synthesize_answer(question: str, retrieved: list[dict[str, Any]]) -> str:
@@ -157,15 +157,19 @@ def generate_with_ollama(
     try:
         with urlopen(request, timeout=timeout) as response:
             body = json.loads(response.read().decode("utf-8"))
+        if not isinstance(body, dict) or not isinstance(body.get("response"), str) or not body["response"].strip():
+            raise ValueError("Ollama response must contain nonempty response text")
         prompt_tokens = body.get("prompt_eval_count")
         completion_tokens = body.get("eval_count")
+        if any(value is not None and (type(value) is not int or value < 0) for value in [prompt_tokens, completion_tokens]):
+            raise ValueError("Ollama token counts must be nonnegative integers")
         return {
             "answer": body.get("response", "").strip(), "provider": "ollama", "model": model,
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens,
-            "total_tokens": (prompt_tokens or 0) + (completion_tokens or 0), "error": None,
+            "total_tokens": prompt_tokens + completion_tokens if prompt_tokens is not None and completion_tokens is not None else None, "error": None,
         }
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+    except (HTTPError, URLError, TimeoutError, ValueError, OSError) as exc:
         return {
             "answer": "", "provider": "ollama", "model": model,
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
@@ -176,9 +180,9 @@ def generate_with_ollama(
 
 def _failure_reasons(metrics: dict[str, float], retrieved_ids: list[str], missing_terms: list[str]) -> list[str]:
     reasons = []
-    if metrics["citation_recall"] < 1:
+    if metrics["recall_at_k"] < 1:
         reasons.append("expected_source_missing")
-    if metrics["citation_precision"] < 1:
+    if metrics["precision_at_k"] < 1:
         reasons.append("irrelevant_source_retrieved")
     if metrics["mrr"] == 0:
         reasons.append("expected_source_not_retrieved")
@@ -187,6 +191,14 @@ def _failure_reasons(metrics: dict[str, float], retrieved_ids: list[str], missin
     if not retrieved_ids:
         reasons.append("no_candidate")
     return reasons
+
+
+def answer_citations(answer: str, expected_ids: set[str], retrieved_ids: list[str]) -> dict[str, Any]:
+    cited = set(re.findall(r"\[([A-Za-z0-9_-]+)\]", answer))
+    supported = cited & expected_ids & set(retrieved_ids)
+    return {"ids": sorted(cited), "unsupported": sorted(cited - set(retrieved_ids)),
+            "recall": len(supported) / max(len(expected_ids), 1),
+            "precision": len(supported) / max(len(cited), 1)}
 
 
 def evaluate_case(
@@ -208,15 +220,19 @@ def evaluate_case(
     answer_blob = answer.lower()
     keyword_hits = [term for term in case["expected_terms"] if term.lower() in answer_blob]
     missing_terms = [term for term in case["expected_terms"] if term not in keyword_hits]
-    citation_recall = len(hits) / max(len(expected_ids), 1)
-    citation_precision = len(hits) / max(len(retrieved_ids), 1)
+    recall_at_k = len(hits) / max(len(expected_ids), 1)
+    precision_at_k = len(hits) / max(len(retrieved_ids), 1)
+    citations = answer_citations(answer, expected_ids, retrieved_ids)
+    citation_recall, citation_precision = citations["recall"], citations["precision"]
     keyword_coverage = len(keyword_hits) / max(len(case["expected_terms"]), 1)
     top_hit = 1.0 if retrieved_ids and retrieved_ids[0] in expected_ids else 0.0
     reciprocal_rank = next((1 / rank for rank, doc_id in enumerate(retrieved_ids, start=1) if doc_id in expected_ids), 0.0)
     overall = 0.3 * citation_recall + 0.2 * citation_precision + 0.3 * keyword_coverage + 0.1 * top_hit + 0.1 * reciprocal_rank
+    if generation.get("error"):
+        overall = 0.0
     metrics = {
-        "top_hit": round(top_hit, 4), "recall_at_k": round(citation_recall, 4),
-        "precision_at_k": round(citation_precision, 4), "mrr": round(reciprocal_rank, 4),
+        "top_hit": round(top_hit, 4), "recall_at_k": round(recall_at_k, 4),
+        "precision_at_k": round(precision_at_k, 4), "mrr": round(reciprocal_rank, 4),
         "citation_recall": round(citation_recall, 4), "citation_precision": round(citation_precision, 4),
         "keyword_coverage": round(keyword_coverage, 4), "overall": round(overall, 4),
     }
@@ -228,7 +244,11 @@ def evaluate_case(
             "first_expected_rank": next((rank for rank, doc_id in enumerate(retrieved_ids, start=1) if doc_id in expected_ids), None),
             "missing_expected_doc_ids": sorted(expected_ids - set(retrieved_ids)),
             "unexpected_doc_ids": sorted(set(retrieved_ids) - expected_ids), "missing_terms": missing_terms,
-            "failure_reasons": _failure_reasons(metrics, retrieved_ids, missing_terms),
+            "answer_cited_doc_ids": citations["ids"], "unsupported_answer_citations": citations["unsupported"],
+            "failure_reasons": _failure_reasons(metrics, retrieved_ids, missing_terms)
+                + (["answer_citation_missing"] if not citations["ids"] else [])
+                + (["unsupported_answer_citation"] if citations["unsupported"] else [])
+                + (["generation_error"] if generation.get("error") else []),
         },
     }
 

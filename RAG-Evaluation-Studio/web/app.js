@@ -93,7 +93,7 @@ function buildIndex(corpus = CORPUS) {
 
 const SEARCH_INDEX = buildIndex();
 
-function bm25Score(queryTokens, doc, index = SEARCH_INDEX) {
+function bm25Score(queryTokens, doc, index = SEARCH_INDEX, contributions = {}) {
   let score = 0;
   const docLength = Math.max(doc.tokens.length, 1);
   const averageLength = Math.max(index.avgLength, 1);
@@ -106,7 +106,9 @@ function bm25Score(queryTokens, doc, index = SEARCH_INDEX) {
     const documentFrequency = index.docFrequency.get(token) || 0;
     const inverseFrequency = Math.log(1 + (docCount - documentFrequency + 0.5) / (documentFrequency + 0.5));
     const denominator = termFrequency + k1 * (1 - b + b * docLength / averageLength);
-    score += inverseFrequency * (termFrequency * (k1 + 1)) / denominator;
+    const contribution = inverseFrequency * (termFrequency * (k1 + 1)) / denominator;
+    contributions[token] = Number(contribution.toFixed(4));
+    score += contribution;
   });
   return Number(score.toFixed(4));
 }
@@ -124,17 +126,20 @@ function bestSnippet(questionTokens, text) {
 
 function retrieve(question, topK = 3, minScore = 0) {
   const queryTokens = tokenize(question);
-  const ranked = SEARCH_INDEX.docs.map(doc => ({
+  const ranked = SEARCH_INDEX.docs.map(doc => {
+    const contributions = {};
+    const score = bm25Score(queryTokens, doc, SEARCH_INDEX, contributions);
+    return ({
     id: doc.id,
     title: doc.title,
     category: doc.category,
     text: doc.text,
-    score: bm25Score(queryTokens, doc),
+    score,
     snippet: bestSnippet(queryTokens, doc.text),
     matchedTokens: [...new Set(queryTokens.filter(token => doc.counts.get(token)))],
-    contributions: Object.fromEntries([...new Set(queryTokens.filter(token => doc.counts.get(token)))].map(token => [token, doc.counts.get(token)]))
-  })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).filter(item => item.score >= minScore);
-  return ranked.slice(0, topK).map((item, index) => ({ ...item, rank: index + 1, truncated: ranked.length > index + 1, queryTokens }));
+    contributions
+  }); }).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).filter(item => item.score > 0 && item.score >= minScore);
+  return ranked.slice(0, topK).map((item, index) => ({ ...item, rank: index + 1, truncated: ranked.length > topK, queryTokens }));
 }
 
 function synthesizeAnswer(retrieved) {
@@ -151,23 +156,25 @@ function evaluateCase(testCase, topK = 3) {
   const hits = retrievedIds.filter(id => expectedIds.has(id));
   const answerLower = answer.toLowerCase();
   const keywordHits = testCase.expectedTerms.filter(term => answerLower.includes(term.toLowerCase()));
-  const citationRecall = hits.length / Math.max(expectedIds.size, 1);
-  const citationPrecision = hits.length / Math.max(retrievedIds.length, 1);
+  const recallAtK = hits.length / Math.max(expectedIds.size, 1);
+  const precisionAtK = hits.length / Math.max(retrievedIds.length, 1);
+  const citedIds = [...new Set([...answer.matchAll(/\[([A-Za-z0-9_-]+)\]/g)].map(match => match[1]))];
+  const supportedIds = citedIds.filter(id => expectedIds.has(id) && retrievedIds.includes(id));
+  const citationRecall = supportedIds.length / Math.max(expectedIds.size, 1);
+  const citationPrecision = supportedIds.length / Math.max(citedIds.length, 1);
   const keywordCoverage = keywordHits.length / Math.max(testCase.expectedTerms.length, 1);
   const topHit = retrievedIds.length && expectedIds.has(retrievedIds[0]) ? 1 : 0;
   const reciprocalRank = retrievedIds.findIndex(id => expectedIds.has(id)) >= 0 ? 1 / (retrievedIds.findIndex(id => expectedIds.has(id)) + 1) : 0;
   const overall = 0.3 * citationRecall + 0.2 * citationPrecision + 0.3 * keywordCoverage + 0.1 * topHit + 0.1 * reciprocalRank;
   const missingTerms = testCase.expectedTerms.filter(term => !keywordHits.includes(term));
-  return { ...testCase, retrieved, answer, keywordHits, diagnostics: { firstExpectedRank: reciprocalRank ? 1 / reciprocalRank : null, missingExpectedDocIds: testCase.expectedDocIds.filter(id => !retrievedIds.includes(id)), unexpectedDocIds: retrievedIds.filter(id => !expectedIds.has(id)), missingTerms, failureReasons: [citationRecall < 1 ? 'expected_source_missing' : '', citationPrecision < 1 ? 'irrelevant_source_retrieved' : '', reciprocalRank === 0 ? 'expected_source_not_retrieved' : '', missingTerms.length ? 'answer_keyword_missing' : ''].filter(Boolean) }, metrics: { topHit, recallAtK: citationRecall, precisionAtK: citationPrecision, mrr: reciprocalRank, citationRecall, citationPrecision, keywordCoverage, overall } };
+  return { ...testCase, retrieved, answer, keywordHits, diagnostics: { firstExpectedRank: reciprocalRank ? 1 / reciprocalRank : null, missingExpectedDocIds: testCase.expectedDocIds.filter(id => !retrievedIds.includes(id)), unexpectedDocIds: retrievedIds.filter(id => !expectedIds.has(id)), answerCitedDocIds: citedIds, unsupportedAnswerCitations: citedIds.filter(id => !retrievedIds.includes(id)), missingTerms, failureReasons: [recallAtK < 1 ? 'expected_source_missing' : '', precisionAtK < 1 ? 'irrelevant_source_retrieved' : '', reciprocalRank === 0 ? 'expected_source_not_retrieved' : '', missingTerms.length ? 'answer_keyword_missing' : '', !citedIds.length ? 'answer_citation_missing' : ''].filter(Boolean) }, metrics: { topHit, recallAtK, precisionAtK, mrr: reciprocalRank, citationRecall, citationPrecision, keywordCoverage, overall } };
 }
 
 function evaluateAll(topK = 3) {
   const results = EVAL_CASES.map(testCase => evaluateCase(testCase, topK));
   const average = key => results.reduce((sum, item) => sum + item.metrics[key], 0) / Math.max(results.length, 1);
-  return { topK, aggregate: { topHit: average('topHit'), citationRecall: average('citationRecall'), citationPrecision: average('citationPrecision'), keywordCoverage: average('keywordCoverage'), overall: average('overall') }, results };
+  return { topK, aggregate: { topHit: average('topHit'), recallAtK: average('recallAtK'), precisionAtK: average('precisionAtK'), mrr: average('mrr'), citationRecall: average('citationRecall'), citationPrecision: average('citationPrecision'), keywordCoverage: average('keywordCoverage'), overall: average('overall') }, results };
 }
-
-function queryLatency(question, topK) { return 12 + tokenize(question).length * 2 + topK * 5; }
 
 function initQueryLab() {
   const queryInput = document.getElementById('queryInput');
@@ -179,11 +186,8 @@ function initQueryLab() {
 
   function getHistory() {
     const stored = storageGet(STORAGE_KEYS.history, null);
-    if (Array.isArray(stored)) return stored;
-    const initial = [
-      { id: 'query-seed-1', question: 'RAG 系统如何处理权限和敏感日志？', topK: 3, topScore: 9.34, timestamp: Date.now() - 1000 * 60 * 45 },
-      { id: 'query-seed-2', question: 'BM25 与 Embedding 分别适合什么场景？', topK: 2, topScore: 8.76, timestamp: Date.now() - 1000 * 60 * 60 * 4 }
-    ];
+    if (Array.isArray(stored)) return stored.filter(item => !['query-seed-1', 'query-seed-2'].includes(item.id));
+    const initial = [];
     storageSet(STORAGE_KEYS.history, initial);
     return initial;
   }
@@ -235,16 +239,18 @@ function initQueryLab() {
     if (!question) { queryInput.focus(); showToast('请输入检索问题。'); return; }
     const topK = Number(topKSelect.value);
     const minScore = Number(minScoreInput.value);
+    const started = performance.now();
     const retrieved = retrieve(question, topK, minScore);
     activeDocumentId = retrieved[0]?.id || null;
     currentAnswer = synthesizeAnswer(retrieved);
+    const elapsedMs = performance.now() - started;
     renderResults(retrieved);
     renderAnswer(retrieved);
     renderTrace(question, retrieved);
     document.getElementById('queryCandidateMetric').textContent = retrieved.length;
     document.getElementById('queryTopScoreMetric').textContent = retrieved[0] ? retrieved[0].score.toFixed(2) : '0.00';
-    document.getElementById('queryCitationMetric').textContent = Math.min(2, retrieved.length);
-    document.getElementById('queryLatencyMetric').textContent = `${queryLatency(question, topK)} ms`;
+    document.getElementById('queryCitationMetric').textContent = new Set([...currentAnswer.matchAll(/\[([A-Za-z0-9_-]+)\]/g)].map(match => match[1])).size;
+    document.getElementById('queryLatencyMetric').textContent = `${elapsedMs.toFixed(2)} ms`;
     if (saveToHistory) {
       const history = getHistory();
       history.unshift({ id: `query-${Math.random().toString(16).slice(2, 8)}`, question, topK, topScore: retrieved[0]?.score || 0, timestamp: Date.now() });
@@ -340,7 +346,7 @@ function initEvaluation() {
     status.textContent = item.metrics.overall >= 0.7 ? 'PASS' : 'REVIEW';
     status.className = `status-chip ${item.metrics.overall >= 0.7 ? '' : 'warning'}`;
     document.getElementById('evalDetail').innerHTML = `
-      <div class="detail-metrics"><div><span>OVERALL</span><strong>${score100(item.metrics.overall)}</strong></div><div><span>TOP HIT</span><strong>${pct(item.metrics.topHit)}</strong></div><div><span>MRR</span><strong>${pct(item.metrics.mrr)}</strong></div><div><span>CITATION RECALL</span><strong>${pct(item.metrics.citationRecall)}</strong></div><div><span>CITATION PRECISION</span><strong>${pct(item.metrics.citationPrecision)}</strong></div></div>
+      <div class="detail-metrics"><div><span>OVERALL</span><strong>${score100(item.metrics.overall)}</strong></div><div><span>RETRIEVAL RECALL@K</span><strong>${pct(item.metrics.recallAtK)}</strong></div><div><span>RETRIEVAL PRECISION@K</span><strong>${pct(item.metrics.precisionAtK)}</strong></div><div><span>MRR</span><strong>${pct(item.metrics.mrr)}</strong></div><div><span>ANSWER CITATION RECALL</span><strong>${pct(item.metrics.citationRecall)}</strong></div><div><span>ANSWER CITATION PRECISION</span><strong>${pct(item.metrics.citationPrecision)}</strong></div></div>
       <div class="detail-block"><h3>问题</h3><p>${escapeHtml(item.question)}</p></div>
       <div class="detail-block"><h3>答案</h3><p>${escapeHtml(item.answer)}</p></div>
       <div class="detail-block"><h3>答案要点</h3><div class="chip-list">${item.expectedTerms.map(term => `<span class="term-chip ${item.keywordHits.includes(term) ? '' : 'missed'}">${escapeHtml(term)}</span>`).join('')}</div></div>
