@@ -1,6 +1,6 @@
 # Helia · AI Engineering × Generative Art
 
-从可运行的系统，到尚未存在的世界。这个作品集包含 18 个独立交互项目与 24 件 Midjourney 视觉作品，连接 AI 产品、应用工程与赛博朋克视觉探索。
+从可运行的系统，到尚未存在的世界。这个作品集包含 3 个全栈业务应用、18 个 AI 与工程实验、24 件 Midjourney 视觉作品，连接产品思考、应用开发与赛博朋克视觉探索。
 
 **[访问个人网站](https://helia-zhong.github.io/Personal-AI-Replication-Manual/)** · **[视觉展厅](https://helia-zhong.github.io/Personal-AI-Replication-Manual/visuals/)** · **[验证记录](https://helia-zhong.github.io/Personal-AI-Replication-Manual/quality/)**
 
@@ -10,16 +10,20 @@
 
 | 你关心的问题 | 建议阅读 |
 | --- | --- |
+| 业务需求如何走到后端与付费交付？ | [DealPact](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/dealpact/) → [CartSplit](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/cartsplit/) → [PaperPatent](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/paperpatent/) |
 | 产品需求如何形成可用闭环？ | [AgentFlow](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/agentflow/) → [Content QA](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/content-qa/) → [Video Insight](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/video-insight/) |
 | 如何评价与解释 AI 系统？ | [RAG Studio](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/rag-studio/) → [Model Router](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/model-router/) → [PromptOps](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/promptops/) |
 | 如何用原型验证工程假设？ | [PID Tuning](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/pid-tuning/) → [CAN Sentinel](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/can-sentinel/) → [Parking Trajectory](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/parking-trajectory/) |
 
-每个网站案例包含问题与目标、关键取舍、三步体验、验证命令和能力边界。项目目录中的 `docs/portfolio.md` 记录本轮修复、具体实验与实际结果；README 提供完整启动说明。
+每个网站案例包含问题与目标、关键取舍、三步体验、验证命令和能力边界。三个全栈应用增加真实截图、独立源码与演示入口；本轮共 73 项本地测试通过，审查版本见 [应用集成说明](docs/portfolio-apps.md)。站内实验项目的 `docs/portfolio.md` 记录具体实验与实际结果；README 提供完整启动说明。
 
 ## 项目目录
 
 | 项目 | 主要能力 | 浏览器演示 |
 | --- | --- | --- |
+| [DealPact AI](https://github.com/Helia-zhong/dealpact-ai) | 合同协商、静态验收、付款门禁与对账证据 | [外部应用](https://dealpact-ai.onrender.com) |
+| [CartSplit AI](https://github.com/Helia-zhong/cartsplit-ai) | 精确美分分账、捕获核验、幂等与 SQLite | [外部应用](https://cartsplit-ai.onrender.com) |
+| [PaperPatent VibePay](https://github.com/Helia-zhong/paperpatent-vibepay) | 科研文档交付、付费权益、支付仿真与退款撤权 | [外部应用](https://paperpatent-vibepay.onrender.com) |
 | [AgentFlow Visualizer](AgentFlow-Visualizer/) | 原文引用、人工审核、任务重试与 SQLite 审计 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AgentFlow-Visualizer/index.html) |
 | [PromptOps Evaluation Lab](PromptOps-Evaluation-Lab/) | Prompt 版本比较、任务契约与失败诊断 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/PromptOps-Evaluation-Lab/web/index.html) |
 | [RAG Evaluation Studio](RAG-Evaluation-Studio/) | BM25、独立检索/引用指标、失败诊断 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/RAG-Evaluation-Studio/web/index.html) |
@@ -51,7 +55,7 @@ npm run build
 python -m http.server 8000 --directory _site
 ```
 
-访问 `http://127.0.0.1:8000`。网站构建包括首页、18 个案例页、视觉展厅、验证页和各项目静态演示。案例内容集中在 `portfolio/projects.json`，视觉作品清单在 `portfolio/artworks.json`，样式与交互位于 `assets/site.css` 和 `assets/site.js`。
+访问 `http://127.0.0.1:8000`。网站构建包括首页、21 个案例页、视觉展厅、验证页和 18 个项目的静态演示。三个全栈应用链接到独立 Render 服务，免费实例可能冷启动。案例内容集中在 `portfolio/projects.json`，视觉作品清单在 `portfolio/artworks.json`，样式与交互位于 `assets/site.css` 和 `assets/site.js`。
 
 ## 复现全部项目回归
 
@@ -71,11 +75,13 @@ python scripts/verify-projects.py
 
 ## 部署
 
-`.github/workflows/pages.yml` 先验证全部项目和站内资源，再构建 `_site` 并发布到 GitHub Pages。仓库 Pages 的发布来源应选择 GitHub Actions。发布产物只包含静态资源，不包含 Python 后端、数据库、虚拟环境或 Node 依赖。
+`.github/workflows/pages.yml` 先验证 18 个站内实验和全部站内资源，再构建 `_site` 并发布到 GitHub Pages。三个独立应用的审查记录位于 `portfolio/external-verification.json`，不会随本站 CI 自动重跑。仓库 Pages 的发布来源应选择 GitHub Actions。发布产物只包含静态资源，不包含 Python 后端、数据库、虚拟环境或 Node 依赖。
 
 ## 证据范围
 
 在线项目包含规则算法、搜索、数值仿真与人工构造样例。真实模型接入需要本地服务，页面会明确区分规则与模型模式。项目内测试与合成数据结果用来检验实现，不代表生产业务成效、通用模型精度或真实硬件表现。
+
+三个全栈应用的支付使用 Sandbox 或 RSA2 仿真，不代表真实资金结算。DealPact 与 PaperPatent 的模型为可选接入，CartSplit 使用确定性工具编排。具体已验证范围、公开演示模式与限制见各案例。
 
 ## License
 

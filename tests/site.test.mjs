@@ -2,27 +2,38 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { build, projects, categories, artworks, artCard, root } from '../scripts/build-site.mjs';
+import { build, projects, categories, artworks, artCard, projectDemo, projectSource, root } from '../scripts/build-site.mjs';
 import { checkSite } from '../scripts/check-site.mjs';
 
-test('all eighteen projects publish with complete case studies and working local references', async () => {
-  assert.equal(projects.length, 18);
-  assert.equal(new Set(projects.map(project => project.id)).size, 18);
+test('21 cases preserve 18 local demos and link three independent full-stack apps correctly', async () => {
+  assert.equal(projects.length, 21);
+  assert.equal(new Set(projects.map(project => project.id)).size, 21);
+  assert.equal(projects.filter(project => project.directory).length, 18);
+  assert.equal(projects.filter(project => project.featured).length, 3);
   for (const project of projects) {
     assert.ok(categories[project.category]);
     assert.match(project.id, /^[a-z0-9-]+$/);
     assert.ok(!project.demo.startsWith('/') && !project.demo.includes('..'));
     assert.equal(project.walkthrough.length, 3);
     assert.ok(project.limitations.length > 0);
-    assert.ok((await readFile(path.join(root, project.directory, 'docs/portfolio.md'), 'utf8')).length > 100);
+    if (project.directory) assert.ok((await readFile(path.join(root, project.directory, 'docs/portfolio.md'), 'utf8')).length > 100);
+    else {
+      assert.equal(project.category, 'commerce');
+      assert.equal(new URL(projectDemo(project, '../../')).protocol, 'https:');
+      assert.match(projectSource(project), /^https:\/\/github\.com\/Helia-zhong\//);
+      assert.ok(project.evidenceLinks.length > 0);
+      for (const shot of project.screenshots) await stat(path.join(root, shot.src));
+    }
   }
   const output = await build();
   const home = await readFile(path.join(output, 'index.html'), 'utf8');
-  assert.equal((home.match(/class="project-card"/g) || []).length, 18);
+  assert.equal((home.match(/class="project-card"/g) || []).length, 21);
+  assert.equal((home.match(/class="feature-card product-feature"/g) || []).length, 3);
+  assert.ok(home.indexOf('id="selected"') < home.indexOf('id="visuals"'));
   assert.ok(!home.includes('<!-- PROJECT_GRID -->'));
   assert.equal((home.match(/class="art-card"/g) || []).length, 6);
   assert.equal((home.match(/class="stage-art stage-art-/g) || []).length, 3);
-  for (const placeholder of ['ART_PREVIEW', 'ART_LIGHTBOX', 'HERO_ART']) assert.ok(!home.includes(`<!-- ${placeholder} -->`));
+  for (const placeholder of ['ART_PREVIEW', 'ART_LIGHTBOX', 'HERO_ART', 'FEATURED_PROJECTS']) assert.ok(!home.includes(`<!-- ${placeholder} -->`));
   const gallery = await readFile(path.join(output, 'visuals/index.html'), 'utf8');
   assert.equal((gallery.match(/class="art-card"/g) || []).length, artworks.length);
   assert.equal((gallery.match(/data-art-filter=/g) || []).length, 5);
@@ -33,11 +44,23 @@ test('all eighteen projects publish with complete case studies and working local
     const caseHtml = await readFile(path.join(output, 'projects', project.id, 'index.html'), 'utf8');
     assert.ok(caseHtml.includes(project.title));
     assert.ok(caseHtml.includes('id="boundary"'));
-    assert.ok(caseHtml.includes(`../../${project.demo}`));
+    assert.ok(caseHtml.includes(`href="${projectDemo(project, '../../')}"`));
+    assert.ok(caseHtml.includes(`href="${projectSource(project)}"`));
+    assert.ok(!caseHtml.includes('../../https:'));
+    assert.ok(!caseHtml.includes('undefined'));
+    if (project.featured) {
+      assert.ok(caseHtml.includes('id="preview"'));
+      for (const link of project.evidenceLinks) assert.ok(caseHtml.includes(link.url));
+    }
   }
+  const external = JSON.parse(await readFile(path.join(root, 'portfolio/external-verification.json'), 'utf8'));
+  const quality = await readFile(path.join(output, 'quality/index.html'), 'utf8');
+  assert.equal(external.projects.length, 3);
+  assert.equal(external.projects.reduce((sum, record) => sum + record.passed, 0), 73);
+  for (const record of external.projects) assert.ok(quality.includes(`/tree/${record.commit}`));
   const checked = await checkSite(output);
   assert.deepEqual(checked.errors, []);
-  assert.ok(checked.pages >= 39);
+  assert.ok(checked.pages >= 42);
 });
 
 test('curated artwork assets remain local, complete, compact and safe to render', async () => {

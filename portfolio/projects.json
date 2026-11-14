@@ -1,5 +1,311 @@
 [
   {
+    "id": "dealpact",
+    "category": "commerce",
+    "name": "DealPact AI",
+    "title": "Agent 协商与交付验收支付工作台",
+    "tagline": "让 AI 参与商业流程，让每一次支付仍受可核验的规则约束。",
+    "description": "串联需求协商、里程碑合同、代码静态验收、PayPal Sandbox 与 AG Grid 对账，展示从交互到服务端控制的完整应用。",
+    "demo": "https://dealpact-ai.onrender.com",
+    "sourceUrl": "https://github.com/Helia-zhong/dealpact-ai",
+    "docsUrl": "https://github.com/Helia-zhong/dealpact-ai#readme",
+    "tags": [
+      "Agent workflow",
+      "Express",
+      "PayPal Sandbox",
+      "AG Grid",
+      "Acorn"
+    ],
+    "problem": "B2B 软件合作中的需求、交付证据与支付分散在不同系统，单靠聊天不能证明工作完成。这个工作台把固定金额的里程碑、验收判定、支付请求和对账证据连接起来，展示 AI 产品如何跨越单次生成并形成受控业务流程。",
+    "decisions": [
+      {
+        "title": "把支付权限留在服务端",
+        "body": "金额与幂等键来自已存合同；最新验收不通过时，服务端返回 409 并阻止出站 capture。对真实 Sandbox capture 继续核验买方批准、完成状态、币种与金额。"
+      },
+      {
+        "title": "用结构化工具连接业务与支付",
+        "body": "将 PayPal Agent Toolkit 的官方参数 schema 接入四个受控工具，由应用自己的 REST 客户端执行，保留请求、响应、debug ID、延迟与脱敏遥测。"
+      },
+      {
+        "title": "区分模型表达与执行权",
+        "body": "三角色协商与审核解释可接 OpenAI Responses API；确定性编排生成合同与审核判定，Acorn 静态检查提交物。模型文本不能改变金额、通过结果或支付授权。"
+      }
+    ],
+    "flow": [
+      "范围与预算",
+      "三角色协商",
+      "里程碑合同",
+      "静态 QA 与整改",
+      "Sandbox 支付门禁",
+      "对账与证据导出"
+    ],
+    "walkthrough": [
+      "选择 Checkout migration 并运行 Judge Auto-Pilot，查看三个里程碑的合同、订单与审核；浏览器会先尝试结算第一个通过项。",
+      "切换 Security audit，观察缺陷使付款保持阻止，再替换 Passing Deliverable 并重新审核，比较前后检查依据。",
+      "打开 API Inspector、AG Grid 台账和 Receipt，核对模拟标识、订单/审核关联，导出 JSON、CSV 或 PNG 证据。"
+    ],
+    "evidence": [
+      "2026-11-14 在 Node.js 24.16.0 下实际运行语法检查与 26 项测试，全部通过；涵盖 QA 失败时阻止付款、重新审核、幂等、金额核验、工具 schema、遥测脱敏与模型失败回退。",
+      "本地无密钥浏览器验证：Checkout 场景审核三个里程碑并模拟释放首项 $1,800；Security 场景阻止付款，API Inspector 可打开，390px 页面无横向溢出且无页面脚本错误。",
+      "仓库含历史脱敏 Sandbox 建单证据及 Render 验证记录；其中公开部署的结算明确为 RELEASED_SIMULATED，liveReleasedAmount 为 0。"
+    ],
+    "commands": [
+      "git clone https://github.com/Helia-zhong/dealpact-ai.git",
+      "cd dealpact-ai",
+      "npm ci",
+      "npm run check",
+      "npm test",
+      "npm run dev"
+    ],
+    "limitations": [
+      "仅支持 PayPal Sandbox；模拟结算桥接不代表 PayPal 已 capture，也不是生产收款或真实资金托管。",
+      "默认三角色使用确定性规则；OpenAI 是可选的文案与解释增强。静态 QA 不执行提交代码或测试，不证明功能或安全完整。",
+      "合同、台账与遥测为内存状态，重启即清空；当前没有认证、持久化账本或 webhook。",
+      "完整演示需要 Node/Express 后端，不能直接作为 GitHub Pages 静态应用运行；Render 免费实例可能需要冷启动。"
+    ],
+    "evidenceLinks": [
+      {
+        "label": "HTTP 工作流与支付门禁测试",
+        "url": "https://github.com/Helia-zhong/dealpact-ai/blob/8082055e5c36aa0a86b6bb68e3ac2ea30bb229b4/test/smoke.test.js"
+      },
+      {
+        "label": "历史 Sandbox OAuth 与建单证据",
+        "url": "https://github.com/Helia-zhong/dealpact-ai/blob/8082055e5c36aa0a86b6bb68e3ac2ea30bb229b4/test/live-sandbox-verification.json"
+      },
+      {
+        "label": "历史 Render 部署与模拟结算证据",
+        "url": "https://github.com/Helia-zhong/dealpact-ai/blob/8082055e5c36aa0a86b6bb68e3ac2ea30bb229b4/test/render-deployment-verification.json"
+      },
+      {
+        "label": "Agent 与 AST 静态审核实现",
+        "url": "https://github.com/Helia-zhong/dealpact-ai/blob/8082055e5c36aa0a86b6bb68e3ac2ea30bb229b4/server/agentEngine.js"
+      }
+    ],
+    "featured": true,
+    "featuredHeading": "把验收结果，接到付款门禁。",
+    "featuredProof": "QA 门禁 · 受控工具 · 对账证据",
+    "format": "全栈 Web 应用",
+    "runtime": "外部演示 · 免费实例可能冷启动",
+    "screenshots": [
+      {
+        "src": "assets/products/dealpact-workspace.webp",
+        "width": 1440,
+        "height": 2124,
+        "alt": "DealPact 合同、静态验收与里程碑台账的实际界面",
+        "caption": "本地无密钥演练：三个里程碑审核与首项 $1,800 模拟释放，非真实收款。"
+      },
+      {
+        "src": "assets/products/dealpact-qa-hold.webp",
+        "width": 1440,
+        "height": 1100,
+        "alt": "DealPact Security audit 场景的验收阻止状态",
+        "caption": "切换安全审核场景，比较通过与阻止的验收路径。"
+      }
+    ]
+  },
+  {
+    "id": "cartsplit",
+    "category": "commerce",
+    "name": "CartSplit AI",
+    "title": "智能购物与精确分账工作台",
+    "tagline": "把商品发现、逐项分账与可验证的结算状态连成闭环。",
+    "description": "支持成员排除规则与使用权重的团购工作台，以整数美分计算分账，并核验 PayPal Sandbox 捕获结果。",
+    "sourceUrl": "https://github.com/Helia-zhong/cartsplit-ai",
+    "demo": "https://cartsplit-ai.onrender.com",
+    "tags": [
+      "确定性工具编排",
+      "Exact-cent",
+      "PayPal Sandbox",
+      "SQLite"
+    ],
+    "problem": "多人共购涉及逐项归属、饮食排除、使用权重、税费与小费。金额舍入与“订单已创建”等支付状态也容易被误认为结算完成。这个项目把可编辑的分账约束、精确分配算法与支付状态验证放进同一条可检查流程。",
+    "decisions": [
+      {
+        "title": "先解决每一分钱的正确性",
+        "body": "金额使用整数美分、费率使用基点。Hamilton 最大余数法以 BigInt 乘除分配条目、税费与小费；稳定成员顺序处理余数平局，保证成员合计等于账单总额。"
+      },
+      {
+        "title": "支付成功必须有可核对的捕获证据",
+        "body": "只有订单与 capture 均完成，且 USD 金额和 group/member custom_id 匹配时才计入已收款。创建订单、待批准或草稿发票都不会增加已收款金额。"
+      },
+      {
+        "title": "让重试与审核共用一份可信状态",
+        "body": "SQLite 在远程调用前后保存分账与付款状态；稳定幂等键、工作区操作锁与 revision 校验避免重复操作。SSE 将进度和脱敏 API 记录同步到界面。"
+      }
+    ],
+    "flow": [
+      "商品发现 / 文本收据",
+      "成员规则与权重",
+      "精确美分分配",
+      "Sandbox 订单与捕获",
+      "明细账与 API 证据"
+    ],
+    "walkthrough": [
+      "选择室友、聚餐、播客或露营场景，调整条目分配、使用权重、排除规则、税率与小费。",
+      "观察成员份额和明细账如何重算；使用商品发现或导入文本收据，核对条目后再创建支付。",
+      "在 PayPal Sandbox 演示环境运行结算并打开 API Inspector，检查已捕获与待批准的差别，再导出 CSV / JSON / PNG 分账凭证。"
+    ],
+    "evidence": [
+      "2026-11-14 本地 Node 24.16.0：npm run check 与无密钥 npm test 均通过，25 项测试失败 0；其中包含 1,000 个固定种子随机账单的金额守恒与排除规则检查。",
+      "25 项回归还覆盖 SQLite 重开持久化、会话隔离、版本冲突、锁定编辑、脱敏、Channel3 响应契约和模拟 PayPal 捕获/幂等流程。此轮没有执行真实支付或模型调用。",
+      "本地浏览器实际显示室友总额 $420.00、聚餐总额 $186.50；390px 手机宽度无横向溢出，浏览器 pageerror 为 0。公开演示 /api/health 返回 200 sandbox。"
+    ],
+    "commands": [
+      "npm ci --omit=dev --ignore-scripts",
+      "npm run check",
+      "npm test",
+      "npm run dev"
+    ],
+    "limitations": [
+      "Shopping / FairSplit / Collector 为确定性流程编排，没有运行时 LLM 调用；提醒为模板，饮食标签为可编辑关键词推断，fairness 100 分仅表示金额对账指标。",
+      "Channel3 有配置时可调用真实商品搜索与详情 API；无配置、故障或无有效 USD 报价时使用明确标记的示例目录。商品报价需在商家处确认，Sandbox 订单结算成员份额，不代购商家商品。",
+      "PayPal 强制 Sandbox，不处理真实资金。真实生产化仍需认证/角色、webhook、退款及冲正对账；文本收据不包含图像 OCR。",
+      "完整交互依赖 Node / Express、SQLite 与服务端密钥，不能作为纯静态应用部署在 GitHub Pages。Render 免费实例可能休眠，重启可能清空本地 SQLite；当前架构需单进程单副本。"
+    ],
+    "evidenceLinks": [
+      {
+        "label": "架构与 AI 披露",
+        "url": "https://github.com/Helia-zhong/cartsplit-ai/blob/8f0b69a3104a193fda37e00085a202e24ec9b5a1/README.md#tools--ai-disclosure"
+      },
+      {
+        "label": "精确分账算法",
+        "url": "https://github.com/Helia-zhong/cartsplit-ai/blob/8f0b69a3104a193fda37e00085a202e24ec9b5a1/server/splitEngine.js"
+      },
+      {
+        "label": "支付状态验证与工作区编排",
+        "url": "https://github.com/Helia-zhong/cartsplit-ai/blob/8f0b69a3104a193fda37e00085a202e24ec9b5a1/server/index.js"
+      },
+      {
+        "label": "25 项可重跑回归",
+        "url": "https://github.com/Helia-zhong/cartsplit-ai/blob/8f0b69a3104a193fda37e00085a202e24ec9b5a1/test/smoke.test.js"
+      }
+    ],
+    "featured": true,
+    "featuredHeading": "每一分钱，都算得清。",
+    "featuredProof": "精确分账 · 状态核验 · 持久化",
+    "format": "全栈 Web 应用",
+    "runtime": "外部演示 · 免费实例可能冷启动",
+    "docsUrl": "https://github.com/Helia-zhong/cartsplit-ai#readme",
+    "screenshots": [
+      {
+        "src": "assets/products/cartsplit-workspace.webp",
+        "width": 1440,
+        "height": 990,
+        "alt": "CartSplit 购物条目、成员权重与精确分账的实际界面",
+        "caption": "室友场景的 $420 样例账单：条目归属与成员分配可编辑。"
+      },
+      {
+        "src": "assets/products/cartsplit-dinner.webp",
+        "width": 1440,
+        "height": 2252,
+        "alt": "CartSplit 聚餐场景的分账规则与明细账",
+        "caption": "聚餐场景：饮食排除、税费、小费与明细账；金额为演示数据。"
+      }
+    ]
+  },
+  {
+    "id": "paperpatent",
+    "category": "commerce",
+    "name": "PaperPatent VibePay",
+    "title": "科研文档付费交付与权益工作台",
+    "tagline": "把内容交付、质量门禁、收费与退款连接成一条可验证的流程。",
+    "description": "面向专利交底、论文与结题材料，串联免费诊断、三种付费权益、结构化交付、RSA2 支付仿真和 SLA 退款。",
+    "sourceUrl": "https://github.com/Helia-zhong/paperpatent-vibepay",
+    "docsUrl": "https://github.com/Helia-zhong/paperpatent-vibepay#readme",
+    "demo": "https://paperpatent-vibepay.onrender.com",
+    "tags": [
+      "React",
+      "Express",
+      "SQLite",
+      "RSA2",
+      "AI delivery"
+    ],
+    "problem": "AI 文档服务除了生成文本，还需要区分免费预览与付费交付，核对支付、交付质量与下载权限，并处理失败后的退款。这个项目将这些状态连接起来，展示一个按结果收费的服务原型。",
+    "decisions": [
+      {
+        "title": "支付确认和内容授权分别判断",
+        "body": "浏览器返回页不授予权益；服务端查询或通过 RSA2 验签的通知确认交易，继续执行质量门禁后才允许下载。退款立即收回权益。"
+      },
+      {
+        "title": "让不同付费模式复用同一条交付链",
+        "body": "单次买断、积分包和 30 天预付权益使用同一份 SQLite 订单与权益记录，重复通知、扣点与退款保持幂等，关联订单退款会撤回衍生交付权限。"
+      },
+      {
+        "title": "把模型失败和成本放进服务流程",
+        "body": "可选模型接口返回正文与 Token 用量，检查输出完整性和结构；截断或不合格时保护性退款。公开演示使用明确标注的预设内容与估算成本。"
+      }
+    ],
+    "flow": [
+      "草稿与免费诊断",
+      "单次 / 积分 / Pro",
+      "服务端支付核验",
+      "内容结构 SLA",
+      "交付下载 / 退款撤权"
+    ],
+    "walkthrough": [
+      "选择专利、论文或结题案卷，查看草稿、免费诊断与完整交付的解锁入口。",
+      "在公开仿真环境运行一键商业演练，观察下单、仿真支付、服务端核验、交付与重复回调拦截。",
+      "查看 SLA 低分案卷的退款结果、账本与 API 检视器，核对退款后下载权益已撤回。"
+    ],
+    "evidence": [
+      "本轮完成 Vite 生产构建，并按本地运行流程初始化测试账本后运行 22 项自动化测试，全部通过；覆盖支付前拦截、RSA2、幂等、退款重试、权益回收、模型结构校验与真实 App 的虚拟 DOM 交互。",
+      "本地无密钥生产模式实际运行一键演练，得到一笔 ENTITLEMENT_GRANTED 与一笔 REFUND_SUCCESS / REVOKED；390px 页面无横向溢出，浏览器无脚本错误。",
+      "公开演示健康接口返回 HTTP 200。本轮仅验证本地支付仿真，没有进行真实支付宝交易或真实模型调用。"
+    ],
+    "commands": [
+      "npm ci",
+      "npm run build",
+      "npm start",
+      "# 本地工作台启动并初始化账本后，在另一终端执行：",
+      "npm run check"
+    ],
+    "limitations": [
+      "公开演示强制使用 RSA2 支付仿真和预设科研内容，不代表真实支付宝沙箱资金链路验证、商户开通或官方认证。",
+      "默认诊断和输入完整度评分属于规则演示；结构 SLA 不等于科研事实、专利性或学术质量的专业判断。",
+      "模型接入需自行配置服务端凭据；预设模式的 Token、成本和毛利为估算，界面样例不代表真实业务收入。",
+      "Pro 是 30 天预付权益，不是自动续费。免费 Render 的临时 SQLite 存储可能在重启后清空，完整应用需要 Node.js 24 后端。"
+    ],
+    "evidenceLinks": [
+      {
+        "label": "支付、权益与退款回归",
+        "url": "https://github.com/Helia-zhong/paperpatent-vibepay/blob/be41a008e96191f1337da05107be892629ffef7d/tests/payment.test.mjs"
+      },
+      {
+        "label": "模型输出与交付结构门禁",
+        "url": "https://github.com/Helia-zhong/paperpatent-vibepay/blob/be41a008e96191f1337da05107be892629ffef7d/server/content.mjs"
+      },
+      {
+        "label": "RSA2 网关与仿真实现",
+        "url": "https://github.com/Helia-zhong/paperpatent-vibepay/blob/be41a008e96191f1337da05107be892629ffef7d/server/gateway.mjs"
+      },
+      {
+        "label": "收银交互与解锁回归",
+        "url": "https://github.com/Helia-zhong/paperpatent-vibepay/blob/be41a008e96191f1337da05107be892629ffef7d/tests/ui-cta.test.mjs"
+      }
+    ],
+    "featured": true,
+    "featuredHeading": "从内容交付，到权益与退款。",
+    "featuredProof": "质量门禁 · 付费权益 · 退款撤权",
+    "format": "全栈 Web 应用",
+    "runtime": "外部演示 · 免费实例可能冷启动",
+    "screenshots": [
+      {
+        "src": "assets/products/paperpatent-workspace.webp",
+        "width": 1440,
+        "height": 1000,
+        "alt": "PaperPatent 文档诊断、结构交付与收银台实际界面",
+        "caption": "公开演示同款的无密钥模式：预设科研内容与 RSA2 支付仿真。"
+      },
+      {
+        "src": "assets/products/paperpatent-ledger.webp",
+        "width": 1440,
+        "height": 1000,
+        "alt": "PaperPatent 仿真交付、SLA 退款与撤权后的订单账本",
+        "caption": "本地一键演练：一笔交付授权、一笔 SLA 退款并撤回下载权限，非真实交易。"
+      }
+    ]
+  },
+  {
     "id":"agentflow","directory":"AgentFlow-Visualizer","category":"product","name":"AgentFlow Visualizer","title":"资料提取与人工审核工作台","tagline":"让一次 AI 处理成为可以追踪、复核和交付的工作流。",
     "description":"导入资料、提取要点、校验原文引用，经人工审核后导出报告。",
     "demo":"AgentFlow-Visualizer/index.html","tags":["Workflow","FastAPI","SQLite","Human review"],
