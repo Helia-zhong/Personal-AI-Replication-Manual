@@ -1,8 +1,10 @@
-# Helia · AI Product & Engineering Portfolio
+# Helia · AI Engineering × Generative Art
 
-从具体问题到交互原型，再到可复现验证。这个作品集包含 18 个独立项目，覆盖 AI 产品与工作流、AI 工程与评测、智能系统与仿真。
+从可运行的系统，到尚未存在的世界。这个作品集包含 18 个独立交互项目与 24 件 Midjourney 视觉作品，连接 AI 产品、应用工程与赛博朋克视觉探索。
 
-**[访问个人网站](https://helia-zhong.github.io/Personal-AI-Replication-Manual/)** · **[验证记录](https://helia-zhong.github.io/Personal-AI-Replication-Manual/quality/)**
+**[访问个人网站](https://helia-zhong.github.io/Personal-AI-Replication-Manual/)** · **[视觉展厅](https://helia-zhong.github.io/Personal-AI-Replication-Manual/visuals/)** · **[验证记录](https://helia-zhong.github.io/Personal-AI-Replication-Manual/quality/)**
+
+视觉展厅以“未来城域、合成生态、异界之门、意识与能量”四个系列策展，支持筛选、全图预览、键盘切换与作品直达链接。首页提供粒子流场和影像拼贴，动效支持关闭并遵循系统的减少动态效果设置。图片采用保留完整构图的 WebP 展示版与缩略图。编排与维护见 [视觉策展说明](docs/visual-curation.md)。
 
 ## 从哪里开始
 
@@ -49,7 +51,7 @@ npm run build
 python -m http.server 8000 --directory _site
 ```
 
-访问 `http://127.0.0.1:8000`。网站构建包括首页、18 个案例页、验证页和各项目静态演示。案例内容集中在 `portfolio/projects.json`，视觉样式位于 `assets/site.css`。
+访问 `http://127.0.0.1:8000`。网站构建包括首页、18 个案例页、视觉展厅、验证页和各项目静态演示。案例内容集中在 `portfolio/projects.json`，视觉作品清单在 `portfolio/artworks.json`，样式与交互位于 `assets/site.css` 和 `assets/site.js`。
 
 ## 复现全部项目回归
 

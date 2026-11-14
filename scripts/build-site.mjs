@@ -8,15 +8,16 @@ export const sourceBase = 'https://github.com/Helia-zhong/Personal-AI-Replicatio
 export const siteBase = 'https://helia-zhong.github.io/Personal-AI-Replication-Manual/';
 export const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[character]));
 export const projects = JSON.parse(await readFile(path.join(root, 'portfolio/projects.json'), 'utf8'));
+export const artworks = JSON.parse(await readFile(path.join(root, 'portfolio/artworks.json'), 'utf8'));
 
 function header(prefix) {
-  return `<noscript><style>@media(max-width:720px){.menu-toggle{display:none}.desktop-nav{display:flex;position:static;flex-direction:row;flex-wrap:wrap;padding:0;border:0;gap:10px}.header-inner{height:auto;min-height:68px;flex-wrap:wrap;padding-block:14px}.nav-github{border:0;padding:0}}</style></noscript><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="container header-inner"><a href="${prefix}" class="wordmark" aria-label="Helia 作品集首页"><span class="brand-symbol" aria-hidden="true">H</span>Helia<small>AI PRODUCT<br>&amp; ENGINEERING</small></a><button class="menu-toggle" aria-controls="main-nav" aria-expanded="false">菜单 ＋</button><nav class="desktop-nav" id="main-nav" aria-label="主导航"><a href="${prefix}#works">作品</a><a href="${prefix}#approach">探索路线</a><a href="${prefix}#about">关于</a><a class="nav-github" href="https://github.com/Helia-zhong" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></div></header>`;
+  return `<noscript><style>@media(max-width:720px){.menu-toggle{display:none}.desktop-nav{display:flex;position:static;flex-wrap:wrap;padding:0;border:0;gap:14px}.header-inner{height:auto;min-height:68px;flex-wrap:wrap;padding-block:14px}.nav-github{border:0;padding:0}}</style></noscript><a class="skip-link" href="#main">跳到正文</a><header class="site-header"><div class="container header-inner"><a href="${prefix}" class="wordmark" aria-label="Helia 作品集首页"><span class="brand-symbol" aria-hidden="true">H</span>helia<span class="brand-period">.</span><small>INDEPENDENT<br>AI EXPLORER</small></a><button class="menu-toggle" aria-controls="main-nav" aria-expanded="false">菜单 <span aria-hidden="true">＋</span></button><nav class="desktop-nav" id="main-nav" aria-label="主导航"><a href="${prefix}visuals/">视觉实验</a><a href="${prefix}#works">交互项目</a><a href="${prefix}#about">关于</a><a class="nav-github" href="https://github.com/Helia-zhong" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></div></header>`;
 }
 function footer(prefix) {
-  return `<footer class="site-footer"><div class="container footer-inner"><span>© 2026 HELIA · BUILT TO BE EXPLORED.</span><div class="footer-links"><a href="${prefix}quality/">验证与边界</a><a href="${sourceBase}" target="_blank" rel="noopener noreferrer">Source ↗</a><a href="${prefix}#works">全部作品 ↑</a></div></div></footer>`;
+  return `<footer class="site-footer"><div class="container footer-inner"><span>© 2026 HELIA · ALWAYS EXPLORING.</span><div class="footer-links"><button type="button" class="motion-toggle" data-motion-toggle aria-pressed="true">动效：开</button><a href="${prefix}quality/">验证与边界</a><a href="https://github.com/Helia-zhong/Personal-AI-Replication-Manual" target="_blank" rel="noopener noreferrer">Source ↗</a><a href="#main">回到顶部 ↑</a></div></div></footer>`;
 }
 function layout({ title, description, url, prefix, body }) {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} — Helia</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#f5f4f0"><meta property="og:title" content="${escape(title)} — Helia"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="article"><link rel="canonical" href="${siteBase}${url}"><link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="${prefix}assets/site.css"><script src="${prefix}assets/site.js" defer></script></head><body>${header(prefix)}<main id="main">${body}</main>${footer(prefix)}</body></html>`;
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} — Helia</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#080b12"><meta property="og:title" content="${escape(title)} — Helia"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="article"><link rel="canonical" href="${siteBase}${url}"><link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="${prefix}assets/site.css"><script src="${prefix}assets/site.js" defer></script></head><body>${header(prefix)}<main id="main">${body}</main>${footer(prefix)}</body></html>`;
 }
 function list(items, ordered = false) {
   const tag = ordered ? 'ol' : 'ul';
@@ -24,6 +25,27 @@ function list(items, ordered = false) {
 }
 export function projectCard(project, index) {
   return `<article class="project-card" data-category="${project.category}"><div class="project-top"><span class="project-number">${String(index + 1).padStart(2, '0')} /</span><span class="category-tag">${categories[project.category]}</span></div><h3><a href="projects/${project.id}/">${escape(project.title)}</a></h3><p class="project-description">${escape(project.description)}</p><div class="project-tags">${project.tags.map(tag => `<span>${escape(tag)}</span>`).join('')}</div><div class="project-actions"><a href="projects/${project.id}/">查看案例 ↗</a><a href="${sourceBase}${project.directory}/" target="_blank" rel="noopener noreferrer">源码</a><a class="demo-link" href="${project.demo}" target="_blank" rel="noopener noreferrer" aria-label="体验 ${escape(project.name)}，在新标签页打开">在线体验 ↗</a></div></article>`;
+}
+export function artCard(artwork, index, prefix = '') {
+  return `<figure class="art-card" data-series="${escape(artwork.key)}"><a class="art-image" href="${escape(prefix + artwork.full)}" data-art-open data-art-id="${escape(artwork.id)}" data-art-full="${escape(prefix + artwork.full)}" data-art-title="${escape(artwork.title)}" data-art-series="${escape(artwork.series)}" data-art-caption="${escape(artwork.description)}" aria-label="放大查看：${escape(artwork.title)}"><img src="${escape(prefix + artwork.thumb)}" alt="${escape(artwork.alt)}" width="${escape(artwork.width)}" height="${escape(artwork.height)}" loading="lazy" decoding="async"><span class="art-open-hint" aria-hidden="true">↗</span></a><figcaption><span class="art-index">${String(index + 1).padStart(2, '0')}</span><div><h3>${escape(artwork.title)}</h3><p class="art-series">${escape(artwork.series)}</p></div></figcaption></figure>`;
+}
+export function artPreview() {
+  return artworks.slice(0, 6).map((artwork, index) => artCard(artwork, index)).join('\n');
+}
+export function heroArt() {
+  const layers = [['neon-canopy', 'main'], ['folded-space', 'back'], ['nocturne-archipelago', 'front']];
+  return layers.map(([id, layer]) => {
+    const artwork = artworks.find(item => item.id === id);
+    if (!artwork) throw new Error(`Missing hero artwork: ${id}`);
+    return `<a class="stage-art stage-art-${layer}" href="visuals/#art-${escape(artwork.id)}" aria-label="探索视觉作品：${escape(artwork.title)}"><img src="${escape(artwork.thumb)}" alt="${escape(artwork.alt)}" width="${escape(artwork.width)}" height="${escape(artwork.height)}" ${layer === 'main' ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"><span>${escape(artwork.title)}</span></a>`;
+  }).join('\n');
+}
+export function lightbox() {
+  return `<dialog class="art-lightbox" id="art-lightbox" aria-labelledby="lightbox-title"><div class="lightbox-shell"><button class="lightbox-close" type="button" data-lightbox-close aria-label="关闭作品预览">×</button><div class="lightbox-stage"><img id="lightbox-image" alt=""></div><div class="lightbox-footer"><div class="lightbox-copy"><p id="lightbox-series" class="eyebrow"></p><h2 id="lightbox-title"></h2><p id="lightbox-caption"></p></div><div class="lightbox-controls"><button type="button" data-lightbox-prev aria-label="上一件作品">←</button><button type="button" data-lightbox-next aria-label="下一件作品">→</button></div></div></div></dialog>`;
+}
+function visualsPage() {
+  const series = [...new Map(artworks.map(artwork => [artwork.key, artwork.series])).entries()];
+  return layout({ title: '赛博朋克 · 视觉实验', description: '以 Midjourney 探索未来城市、机械生命与异界空间，查看 Helia 的 AIGC 视觉作品。', url: 'visuals/', prefix: '../', body: `<div class="container"><nav class="breadcrumb" aria-label="面包屑"><a href="../">首页</a> / 视觉实验</nav><section class="gallery-hero"><p class="eyebrow">MIDJOURNEY / CYBERPUNK VISUAL EXPLORATIONS</p><h1>未来的切片。</h1><p class="gallery-intro">霓虹、机械与人的边界。以赛博朋克为线索，将未来想象编排成一组可以漫游的视觉叙事。</p><div class="gallery-meta"><span>AI 生成 · 视觉实验</span><span>Midjourney</span><span>${artworks.length} 件精选作品</span></div></section><section class="gallery-section" aria-label="AIGC 作品画廊"><div class="gallery-toolbar"><div class="art-filters" aria-label="按视觉系列筛选"><button type="button" class="active" data-art-filter="all" aria-pressed="true">全部</button>${series.map(([key, label]) => `<button type="button" data-art-filter="${escape(key)}" aria-pressed="false">${escape(label)}</button>`).join('')}</div><p id="art-count" aria-live="polite">${artworks.length} 件作品</p></div><div class="art-grid" data-art-gallery>${artworks.map((artwork, index) => artCard(artwork, index, '../')).join('\n')}</div></section><div class="gallery-outro"><p>从视觉想象，走向可交互的系统。</p><a class="button" href="../#works">探索交互作品 ↗</a></div></div>${lightbox()}` });
 }
 function casePage(project, index) {
   const next = projects[(index + 1) % projects.length];
@@ -66,7 +88,7 @@ export async function build() {
   await mkdir(output, { recursive: true });
   await copyPublic(path.join(root, 'assets'), path.join(output, 'assets'));
   for (const project of projects) await copyPublic(path.join(root, project.directory), path.join(output, project.directory));
-  const home = (await readFile(path.join(root, 'index.html'), 'utf8')).replace('<!-- PROJECT_GRID -->', projects.map(projectCard).join('\n'));
+  const home = (await readFile(path.join(root, 'index.html'), 'utf8')).replace('<!-- PROJECT_GRID -->', projects.map(projectCard).join('\n')).replace('<!-- ART_PREVIEW -->', artPreview()).replace('<!-- ART_LIGHTBOX -->', lightbox()).replace('<!-- HERO_ART -->', heroArt());
   await writeFile(path.join(output, 'index.html'), home);
   for (let index = 0; index < projects.length; index++) {
     const folder = path.join(output, 'projects', projects[index].id);
@@ -75,11 +97,13 @@ export async function build() {
   }
   await mkdir(path.join(output, 'quality'), { recursive: true });
   await writeFile(path.join(output, 'quality/index.html'), await qualityPage());
+  await mkdir(path.join(output, 'visuals'), { recursive: true });
+  await writeFile(path.join(output, 'visuals/index.html'), visualsPage());
   await writeFile(path.join(output, '.nojekyll'), '');
-  const urls = ['', 'quality/', ...projects.map(project => `projects/${project.id}/`)];
+  const urls = ['', 'quality/', 'visuals/', ...projects.map(project => `projects/${project.id}/`)];
   await writeFile(path.join(output, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(url => `<url><loc>${siteBase}${url}</loc></url>`).join('')}</urlset>`);
   await writeFile(path.join(output, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteBase}sitemap.xml\n`);
-  console.log(`Built ${projects.length} case studies and ${projects.length} demos in _site/`);
+  console.log(`Built ${projects.length} case studies, ${projects.length} demos and ${artworks.length} artworks in _site/`);
   return output;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await build();
