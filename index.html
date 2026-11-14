@@ -1,452 +1,68 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Personal AI Replication Manual</title>
-  <style>
-    :root {
-      --bg: #f4f7fb;
-      --panel: #ffffff;
-      --ink: #0d1728;
-      --muted: #66748a;
-      --line: #d6dfeb;
-      --blue: #1e5eff;
-      --green: #15966b;
-      --yellow: #f4b73f;
-      --rose: #df5a6a;
-      --shadow: 0 18px 42px rgba(20, 34, 56, 0.08);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: Inter, "Segoe UI", Arial, sans-serif;
-      line-height: 1.55;
-    }
-
-    header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--line);
-    }
-
-    .wrap {
-      width: min(1180px, calc(100vw - 40px));
-      margin: 0 auto;
-    }
-
-    .top {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 24px;
-      align-items: end;
-      padding: 42px 0 32px;
-    }
-
-    h1 {
-      margin: 0 0 10px;
-      font-size: clamp(32px, 4vw, 54px);
-      line-height: 1.05;
-      letter-spacing: 0;
-    }
-
-    .subtitle {
-      max-width: 760px;
-      margin: 0;
-      color: var(--muted);
-      font-size: 17px;
-    }
-
-    .nav {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
-    a {
-      color: inherit;
-    }
-
-    .btn {
-      display: inline-flex;
-      min-height: 40px;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 0 14px;
-      background: #fff;
-      color: var(--ink);
-      text-decoration: none;
-      font-weight: 700;
-    }
-
-    .btn.primary {
-      background: var(--ink);
-      border-color: var(--ink);
-      color: #fff;
-    }
-
-    main {
-      padding: 28px 0 54px;
-    }
-
-    .notice {
-      display: grid;
-      gap: 8px;
-      margin-bottom: 22px;
-      padding: 16px;
-      border: 1px solid var(--line);
-      border-left: 4px solid var(--blue);
-      border-radius: 8px;
-      background: #fff;
-      box-shadow: var(--shadow);
-    }
-
-    .notice strong {
-      font-size: 16px;
-    }
-
-    .notice span {
-      color: var(--muted);
-    }
-
-    .section-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin: 34px 0 14px;
-    }
-
-    h2 {
-      margin: 0;
-      font-size: 24px;
-      letter-spacing: 0;
-    }
-
-    .count {
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .project {
-      display: grid;
-      gap: 14px;
-      min-height: 212px;
-      padding: 18px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--panel);
-      box-shadow: var(--shadow);
-    }
-
-    .project.featured {
-      border-color: rgba(30, 94, 255, 0.38);
-    }
-
-    .project h3 {
-      margin: 0;
-      font-size: 20px;
-      line-height: 1.2;
-    }
-
-    .project p {
-      margin: 0;
-      color: var(--muted);
-    }
-
-    .tags {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-content: start;
-    }
-
-    .tag {
-      border-radius: 999px;
-      background: #eef3f8;
-      color: #536277;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .tag.ai {
-      background: #eaf4ff;
-      color: #1555b8;
-    }
-
-    .tag.game {
-      background: #fff1c9;
-      color: #8a5d00;
-    }
-
-    .tag.video {
-      background: #eef2ff;
-      color: #4052b5;
-    }
-
-    .actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-self: end;
-    }
-
-    .actions a {
-      min-height: 36px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 7px 11px;
-      background: #fff;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .actions a.live {
-      border-color: rgba(21, 150, 107, 0.35);
-      background: #eaf8f3;
-      color: #087151;
-    }
-
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 22px 0;
-      color: var(--muted);
-      background: #fff;
-    }
-
-    @media (max-width: 900px) {
-      .top {
-        grid-template-columns: 1fr;
-      }
-
-      .nav {
-        justify-content: flex-start;
-      }
-
-      .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 640px) {
-      .wrap {
-        width: min(100vw - 24px, 1180px);
-      }
-
-      .top {
-        padding: 28px 0 22px;
-      }
-
-      .grid {
-        grid-template-columns: 1fr;
-      }
-
-      .btn,
-      .actions a {
-        width: 100%;
-      }
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Helia — AI 产品与工程作品集</title>
+  <meta name="description" content="Helia 的 AI 产品与工程作品集：18 个可交互项目，从 Agent 工作流、RAG 与评测，到智能系统与工程仿真。查看设计取舍、实际演示和可复现验证。">
+  <meta name="theme-color" content="#f5f4f0">
+  <meta property="og:title" content="Helia — AI 产品与工程作品集">
+  <meta property="og:description" content="从问题定义到可交互原型，再到可复现验证。探索 18 个 AI 产品与工程项目。">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://helia-zhong.github.io/Personal-AI-Replication-Manual/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+  <noscript><style>@media(max-width:720px){.menu-toggle{display:none}.desktop-nav{display:flex;position:static;flex-direction:row;flex-wrap:wrap;padding:0;border:0;gap:10px}.header-inner{height:auto;min-height:68px;flex-wrap:wrap;padding-block:14px}.nav-github{border:0;padding:0}}</style></noscript>
 </head>
 <body>
-  <header>
-    <div class="wrap top">
-      <div>
-        <h1>Personal AI Replication Manual</h1>
-        <p class="subtitle">一个可直接打开的 AI 项目作品集，集中展示 Agent、RAG、PromptOps、模型路由、数据治理、AI 游戏和视频理解实验。</p>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header"><div class="container header-inner">
+    <a href="./" class="wordmark" aria-label="Helia 作品集首页"><span class="brand-symbol" aria-hidden="true">H</span>Helia<small>AI PRODUCT<br>&amp; ENGINEERING</small></a>
+    <button class="menu-toggle" aria-controls="main-nav" aria-expanded="false">菜单 <span aria-hidden="true">＋</span></button>
+    <nav class="desktop-nav" id="main-nav" aria-label="主导航"><a href="#works">作品</a><a href="#approach">探索路线</a><a href="#about">关于</a><a class="nav-github" href="https://github.com/Helia-zhong" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+  </div></header>
+  <main id="main">
+    <section class="hero container" aria-labelledby="hero-title">
+      <div class="hero-grid"><div>
+        <p class="eyebrow"><span class="dot"></span>HELIA / SELECTED WORK &amp; EXPERIMENTS</p>
+        <h1 id="hero-title">让想法，<br>成为<em>可验证</em>的作品。</h1>
+        <p class="hero-description">我是 Helia，关注 AI 产品、应用工程与智能系统。<br>从一个具体问题出发，构建可以亲手体验、检查结果、讨论取舍的产品原型。</p>
+        <div class="hero-actions"><a class="button primary" href="#selected">探索精选作品 <span aria-hidden="true">↗</span></a><a class="button" href="#approach">选择你的探索路线 <span aria-hidden="true">↓</span></a></div>
+      </div><div class="hero-board" aria-label="我的实践流程：定义问题、构建原型、验证迭代">
+        <div class="board-top"><span>THE BUILDING PROCESS</span><span>01 — 03</span></div>
+        <div class="board-stamp">IDEA → EVIDENCE</div>
+        <p class="board-title">A working idea.<br>A measurable result.</p>
+        <div class="pipeline"><div class="pipeline-node"><strong>01</strong><span>定义问题</span></div><span class="pipeline-arrow" aria-hidden="true">→</span><div class="pipeline-node active"><strong>02</strong><span>构建原型</span></div><span class="pipeline-arrow" aria-hidden="true">→</span><div class="pipeline-node"><strong>03</strong><span>验证迭代</span></div></div>
+        <div class="board-bottom"><span>PRODUCT × ENGINEERING</span><span>KEEP THE EVIDENCE.</span></div>
+      </div></div>
+      <div class="hero-foot"><div class="hero-stats"><div><strong>18</strong><span>交互项目</span></div><div><strong>03</strong><span>能力路线</span></div><div><strong>01</strong><span>开放的实践档案</span></div></div><p>在浏览器体验，在源码中验证。</p></div>
+    </section>
+    <section class="section container" id="selected" aria-labelledby="selected-title">
+      <div class="section-head"><div><p class="eyebrow">CURATED / START HERE</p><h2 class="section-title" id="selected-title">先从这三件作品开始。</h2><p class="section-subtitle">从产品闭环、AI 评测与工程计算，快速了解我的实践方式。</p></div><span class="section-index">01 / SELECTED WORK</span></div>
+      <div class="featured-grid">
+        <a class="feature-card" href="projects/agentflow/"><div class="feature-visual"><img src="AgentFlow-Visualizer/docs/workspace.png" width="1440" height="900" alt="AgentFlow 资料处理工作台的实际界面" fetchpriority="high"><span class="feature-number">FEATURED / 01</span></div><div class="feature-meta">AI PRODUCT / HUMAN IN THE LOOP</div><h3>让 AI 输出，走到人工审核。</h3><p>AgentFlow · 从资料提取、原文引用到审核与导出，形成可追踪的工作闭环。</p><div class="feature-footer"><span>工作流设计 · 可追踪执行 · 引用校验</span><span class="arrow" aria-hidden="true">↗</span></div></a>
+        <a class="feature-card" href="projects/rag-studio/"><div class="feature-visual blue"><div class="rag-mini" aria-label="检索链路示意，非评测数据"><div class="rag-query">如何让回答有据可查？</div><div class="rag-row"><span>01</span><div class="rag-bar" style="width:78%"></div></div><div class="rag-row"><span>02</span><div class="rag-bar" style="width:55%;opacity:.6"></div></div><div class="rag-row"><span>03</span><div class="rag-bar" style="width:33%;opacity:.3"></div></div><div class="rag-labels"><span>RETRIEVE</span><span>CITE</span><span>EVALUATE</span></div></div><span class="feature-number">CONCEPT / 02</span></div><div class="feature-meta">AI ENGINEERING / RETRIEVAL &amp; EVALUATION</div><h3>拆开“回答正确”的每一环。</h3><p>RAG Evaluation Studio · 检查召回、排名和答案引用，定位检索增强生成中的失败。</p><div class="feature-footer"><span>BM25 · 引用评测 · 失败诊断</span><span class="arrow" aria-hidden="true">↗</span></div></a>
+        <a class="feature-card" href="projects/pid-tuning/"><div class="feature-visual"><img src="PID-Auto-Tuning-Dashboard/docs/dashboard-zh.png" width="1440" height="900" alt="PID 闭环控制仿真与参数寻优的实际界面" loading="lazy"><span class="feature-number">FEATURED / 03</span></div><div class="feature-meta">INTELLIGENT SYSTEMS / CONTROL &amp; SIMULATION</div><h3>把控制参数，变成动态响应。</h3><p>PID Auto Tuning · 对比手动调参与粒子群寻优，观察阶跃、扰动与约束下的表现。</p><div class="feature-footer"><span>闭环仿真 · PSO · 多工况比较</span><span class="arrow" aria-hidden="true">↗</span></div></a>
       </div>
-      <nav class="nav" aria-label="主要入口">
-        <a class="btn primary" href="#ai-projects">AI Projects</a>
-        <a class="btn" href="README.md">README</a>
-        <a class="btn" href="https://github.com/Helia-zhong/Personal-AI-Replication-Manual">GitHub</a>
-      </nav>
-    </div>
-  </header>
-
-  <main>
-    <div class="wrap">
-      <section class="notice">
-        <strong>如果你在 GitHub 仓库页看到 `web/index.html`，那只是文件路径，不是运行入口。</strong>
-        <span>在线演示请打开 GitHub Pages 地址；本地运行则下载仓库后双击对应项目里的 `index.html` 或 `web/index.html`。</span>
-      </section>
-
-      <div class="section-title" id="ai-projects">
-        <h2>AI 项目</h2>
-        <span class="count">9 projects</span>
-      </div>
-      <section class="grid">
-        <article class="project featured">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag game">Game</span></div>
-          <h3>AI Connect Four Arena</h3>
-          <p>四子棋 AI 实验项目：Minimax 搜索、可重复 benchmark、对局持久化与 Markdown 战报。</p>
-          <div class="actions">
-            <a class="live" href="AI-Connect-Four-Arena/web/index.html">在线演示</a>
-            <a href="AI-Connect-Four-Arena/README.md">说明文档</a>
-          </div>
-        </article>
-
-        <article class="project featured">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag video">Video</span></div>
-          <h3>AI Video Insight Lab</h3>
-          <p>多模态视频质检项目：镜头级信号分析、高光版本管理、质量评分与 SQLite 检查记录。</p>
-          <div class="actions">
-            <a class="live" href="AI-Video-Insight-Lab/web/index.html">在线演示</a>
-            <a href="AI-Video-Insight-Lab/README.md">说明文档</a>
-          </div>
-        </article>
-
-        <article class="project">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag">RAG</span></div>
-          <h3>RAG Evaluation Studio</h3>
-          <p>多页面 RAG 实验工作台，覆盖可解释 BM25、Recall@K / Precision@K / MRR、失败诊断、SQLite 运行历史与可选 Ollama 生成。</p>
-          <div class="actions">
-            <a class="live" href="RAG-Evaluation-Studio/web/index.html">在线演示</a>
-            <a href="RAG-Evaluation-Studio/README.md">说明文档</a>
-          </div>
-        </article>
-
-        <article class="project">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag">Agent</span></div>
-          <h3>Agent Run Monitor</h3>
-          <p>Agent 运行观测工作台：Python Trace 采集、SQLite 持久化、并行时间线、异常定位与成本预算分析。</p>
-          <div class="actions">
-            <a class="live" href="Agent-Run-Monitor/web/index.html">在线演示</a>
-            <a href="Agent-Run-Monitor/README.md">说明文档</a>
-          </div>
-        </article>
-
-        <article class="project">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag">QA</span></div>
-          <h3>AI Content QA Workbench</h3>
-          <p>AI 内容质量工作台：JSON 导入、声明证据核验、SQLite 审核工作区、发布门禁与报告导出。</p>
-          <div class="actions">
-            <a class="live" href="AI-Content-QA-Workbench/web/index.html">在线演示</a>
-            <a href="AI-Content-QA-Workbench/README.md">说明文档</a>
-          </div>
-        </article>
-
-        <article class="project">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag">Routing</span></div>
-          <h3>Model Router Sandbox</h3>
-          <p>AI 模型路由实验台：任务与模型契约、硬约束诊断、可解释评分、SQLite 策略实验历史。</p>
-          <div class="actions">
-            <a class="live" href="Model-Router-Sandbox/web/index.html">在线演示</a>
-            <a href="Model-Router-Sandbox/README.md">说明文档</a>
-          </div>
-        </article>
-
-        <article class="project">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag">Data</span></div>
-          <h3>AI Dataset Curation Lab</h3>
-          <p>AI 数据质量工作台：样本处置持久化、重复泄漏审计、发布门禁和可回溯运行记录。</p>
-          <div class="actions">
-            <a class="live" href="AI-Dataset-Curation-Lab/web/index.html">在线演示</a>
-            <a href="AI-Dataset-Curation-Lab/README.md">说明文档</a>
-          </div>
-        </article>
-
-        <article class="project">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag">PromptOps</span></div>
-          <h3>PromptOps Evaluation Lab</h3>
-          <p>Prompt 评估工程台：版本回归测试、发布门禁、Ollama 运行与 SQLite 评估历史。</p>
-          <div class="actions">
-            <a class="live" href="PromptOps-Evaluation-Lab/web/index.html">在线演示</a>
-            <a href="PromptOps-Evaluation-Lab/README.md">说明文档</a>
-          </div>
-        </article>
-
-        <article class="project">
-          <div class="tags"><span class="tag ai">AI</span><span class="tag">Workflow</span></div>
-          <h3>AgentFlow Visualizer</h3>
-          <p>五页资料处理与人工审核工作台，支持原文引用校验、持久化运行记录与可选 Ollama 模型执行。</p>
-          <div class="actions">
-            <a class="live" href="AgentFlow-Visualizer/index.html">在线演示</a>
-            <a href="AgentFlow-Visualizer/README.md">说明文档</a>
-          </div>
-        </article>
-      </section>
-
-      <div class="section-title">
-        <h2>其他实验</h2>
-        <span class="count">9 projects</span>
-      </div>
-      <section class="grid">
-        <article class="project">
-          <div class="tags"><span class="tag">Vision</span></div>
-          <h3>AutoVision Copilot</h3>
-          <p>VLM 场景理解与风险问答演示。</p>
-          <div class="actions"><a class="live" href="AutoVision-Copilot/index.html">在线演示</a><a href="AutoVision-Copilot/README.md">说明文档</a></div>
-        </article>
-        <article class="project">
-          <div class="tags"><span class="tag">Control</span></div>
-          <h3>PID Auto Tuning Dashboard</h3>
-          <p>PID 参数调节、响应曲线和自动寻优对比。</p>
-          <div class="actions"><a class="live" href="PID-Auto-Tuning-Dashboard/index.html">在线演示</a><a href="PID-Auto-Tuning-Dashboard/README.md">说明文档</a></div>
-        </article>
-        <article class="project">
-          <div class="tags"><span class="tag">Planning</span></div>
-          <h3>Auto Parking Trajectory Simulator</h3>
-          <p>轨迹规划与前端可视化实验。</p>
-          <div class="actions"><a class="live" href="Auto-Parking-Trajectory-Simulator/index.html">在线演示</a><a href="Auto-Parking-Trajectory-Simulator/README.md">说明文档</a></div>
-        </article>
-        <article class="project">
-          <div class="tags"><span class="tag">Anomaly</span></div>
-          <h3>CAN Sentinel</h3>
-          <p>时序异常检测和传感器信号观察。</p>
-          <div class="actions"><a class="live" href="CAN-Sentinel/web/index.html">在线演示</a><a href="CAN-Sentinel/README.md">说明文档</a></div>
-        </article>
-        <article class="project">
-          <div class="tags"><span class="tag">Risk</span></div>
-          <h3>AutoRisk Lab</h3>
-          <p>场景风险分析、样例标注和评估工作台。</p>
-          <div class="actions"><a class="live" href="AutoRisk-Lab/web/index.html">在线演示</a><a href="AutoRisk-Lab/README.md">说明文档</a></div>
-        </article>
-        <article class="project">
-          <div class="tags"><span class="tag">RAG</span></div>
-          <h3>Vehicle Manual RAG Copilot</h3>
-          <p>本地手册检索问答助手。</p>
-          <div class="actions"><a class="live" href="Vehicle-Manual-RAG-Copilot/web/index.html">在线演示</a><a href="Vehicle-Manual-RAG-Copilot/README.md">说明文档</a></div>
-        </article>
-        <article class="project">
-          <div class="tags"><span class="tag">Planner</span></div>
-          <h3>Parking Planner Lab</h3>
-          <p>A* 路径规划、障碍物和动画回放。</p>
-          <div class="actions"><a class="live" href="Parking-Planner-Lab/web/index.html">在线演示</a><a href="Parking-Planner-Lab/README.md">说明文档</a></div>
-        </article>
-        <article class="project">
-          <div class="tags"><span class="tag">Mechanics</span></div>
-          <h3>Mechanism Kinematics Lab</h3>
-          <p>曲柄摇杆机构运动学求解、轨迹可视化和传动角监控。</p>
-          <div class="actions"><a class="live" href="https://personal-ai-replication-manual-zu9q4eze6ixxk43nqpz6bf.streamlit.app">在线演示</a><a href="Mechanism-Kinematics-Lab/README.md">说明文档</a></div>
-        </article>
-        <article class="project">
-          <div class="tags"><span class="tag">Monitoring</span></div>
-          <h3>Industrial Motor Health Dashboard</h3>
-          <p>工业电机转速、轴承温度、运行日志和超温预警监测。</p>
-          <div class="actions"><a class="live" href="Industrial-Motor-Health-Dashboard/index.html">在线演示</a><a href="Industrial-Motor-Health-Dashboard/README.md">说明文档</a></div>
-        </article>
-      </section>
-    </div>
+    </section>
+    <section class="section catalog-section" id="works" aria-labelledby="works-title"><div class="container">
+      <div class="section-head"><div><p class="eyebrow">THE PROJECT INDEX</p><h2 class="section-title" id="works-title">每一件，都可以继续追问。</h2><p class="section-subtitle">查看案例理解思路，打开演示检验结果，进入源码深入实现。</p></div><a class="text-link" href="quality/">查看验证记录 ↗</a></div>
+      <div class="catalog-toolbar"><div class="filters" role="group" aria-label="按能力方向筛选"><button class="filter-button" data-filter="all" aria-pressed="true">全部作品</button><button class="filter-button" data-filter="product" aria-pressed="false">AI 产品与工作流</button><button class="filter-button" data-filter="engineering" aria-pressed="false">AI 工程与评测</button><button class="filter-button" data-filter="systems" aria-pressed="false">智能系统与仿真</button></div><label class="search-box"><span aria-hidden="true">⌕</span><input id="project-search" type="search" placeholder="搜索项目、技术或关键词" aria-label="搜索项目、技术或关键词" autocomplete="off"></label></div>
+      <p class="catalog-count" id="project-count" role="status" aria-live="polite">18 / 18 件作品</p>
+      <div class="project-grid"><!-- PROJECT_GRID --></div>
+      <p class="empty-state" id="empty-state" hidden>没有匹配的作品。试试其他关键词或切换到“全部作品”。</p>
+      <noscript><p>全部项目均可直接打开；启用 JavaScript 后可以筛选和搜索。</p></noscript>
+    </div></section>
+    <section class="section approach-section" id="approach" aria-labelledby="approach-title"><div class="container">
+      <div class="section-head"><div><p class="eyebrow">THREE WAYS TO EXPLORE</p><h2 class="section-title" id="approach-title">带着不同的问题，走进作品。</h2></div><span class="section-index">02 / CAPABILITIES</span></div>
+      <div class="approach-grid"><article class="approach-card"><p class="eyebrow">01 / PRODUCT THINKING</p><h3>如何把需求变成闭环？</h3><p>关注任务拆解、用户决策、人工接管与质量门禁，查看产品设计如何落到可用流程。</p><div class="route-links"><a href="projects/agentflow/">资料处理与人工审核 <span>↗</span></a><a href="projects/content-qa/">内容证据与发布门禁 <span>↗</span></a><a href="projects/video-insight/">视频审阅与高光决策 <span>↗</span></a></div></article>
+      <article class="approach-card"><p class="eyebrow">02 / ENGINEERING DEPTH</p><h3>如何证明系统有效？</h3><p>深入算法、输入输出契约、可复现评测和失败分析，观察系统怎样处理边界条件。</p><div class="route-links"><a href="projects/rag-studio/">检索、引用与失败诊断 <span>↗</span></a><a href="projects/model-router/">约束下的模型选择 <span>↗</span></a><a href="projects/promptops/">Prompt 回归与版本比较 <span>↗</span></a></div></article>
+      <article class="approach-card"><p class="eyebrow">03 / COLLABORATION</p><h3>想法如何变成可讨论的原型？</h3><p>从交互演示开始对齐需求，再用仿真和检测验证具体假设，让合作建立在可以检查的结果上。</p><div class="route-links"><a href="projects/parking-trajectory/">可视化轨迹与车辆约束 <span>↗</span></a><a href="projects/can-sentinel/">时序异常检测与事件复盘 <span>↗</span></a><a href="projects/motor-health/">设备监控与告警状态 <span>↗</span></a></div></article></div>
+    </div></section>
+    <section class="section container" id="about" aria-labelledby="about-title"><div class="about-grid"><div><p class="eyebrow">ABOUT THE BUILDER</p><div class="about-monogram" aria-hidden="true">H.</div><h2 class="section-title" id="about-title">你好，我是 Helia。</h2></div><div class="about-copy"><p>我用这个作品集记录对 <strong>AI 产品与工程实践</strong>的探索：从工作流、检索与评测，到车辆、控制和工业监测。</p><p>我关注的不只是界面是否完成，也关心输入改变后结果是否成立、指标是否说明问题、失败时能否找到原因。每个案例都附上体验路径、关键取舍与验证入口。</p><p>欢迎围绕 AI 产品、应用开发和原型合作交流。当前展示的是独立原型与合成数据实验；具体运行方式与能力边界见各项目案例。</p><div class="principles"><span>从具体问题出发</span><span>用可运行原型沟通</span><span>保留可复现证据</span></div></div></div></section>
+    <div class="container"><section class="contact-strip" aria-labelledby="contact-title"><div><h2 id="contact-title">让下一次交流，从作品开始。</h2><p>产品机会 · 工程实践 · 原型合作。通过 GitHub 了解更多或发起讨论。</p></div><a class="button" href="https://github.com/Helia-zhong/Personal-AI-Replication-Manual/issues/new" target="_blank" rel="noopener noreferrer">发起交流 <span aria-hidden="true">↗</span></a></section></div>
   </main>
-
-  <footer>
-    <div class="wrap">MIT License · Static projects can be opened through GitHub Pages or locally from the cloned repository.</div>
-  </footer>
+  <footer class="site-footer"><div class="container footer-inner"><span>© 2026 HELIA · BUILT TO BE EXPLORED.</span><div class="footer-links"><a href="quality/">验证与边界</a><a href="https://github.com/Helia-zhong/Personal-AI-Replication-Manual" target="_blank" rel="noopener noreferrer">Source ↗</a><a href="#main">回到顶部 ↑</a></div></div></footer>
 </body>
 </html>

@@ -1,71 +1,80 @@
-# Personal AI Replication Manual
+# Helia · AI Product & Engineering Portfolio
 
-这个仓库用于整理 AI 产品原型、评估实验、Agent 工程、模型路由、数据治理、AI 游戏和视频理解项目。每个重点项目都有独立目录、README 和可运行入口。
+从具体问题到交互原型，再到可复现验证。这个作品集包含 18 个独立项目，覆盖 AI 产品与工作流、AI 工程与评测、智能系统与仿真。
 
-## 先看这里
+**[访问个人网站](https://helia-zhong.github.io/Personal-AI-Replication-Manual/)** · **[验证记录](https://helia-zhong.github.io/Personal-AI-Replication-Manual/quality/)**
 
-你截图里打不开，是因为你停在 GitHub 的文件浏览页面。GitHub 仓库页只能看文件和 README，不能直接把 `web/index.html` 当作应用运行。
+## 从哪里开始
 
-正确打开方式：
+| 你关心的问题 | 建议阅读 |
+| --- | --- |
+| 产品需求如何形成可用闭环？ | [AgentFlow](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/agentflow/) → [Content QA](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/content-qa/) → [Video Insight](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/video-insight/) |
+| 如何评价与解释 AI 系统？ | [RAG Studio](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/rag-studio/) → [Model Router](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/model-router/) → [PromptOps](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/promptops/) |
+| 如何用原型验证工程假设？ | [PID Tuning](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/pid-tuning/) → [CAN Sentinel](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/can-sentinel/) → [Parking Trajectory](https://helia-zhong.github.io/Personal-AI-Replication-Manual/projects/parking-trajectory/) |
 
-- 在线演示入口：<https://helia-zhong.github.io/Personal-AI-Replication-Manual/>
-- 四子棋 AI：<https://helia-zhong.github.io/Personal-AI-Replication-Manual/AI-Connect-Four-Arena/web/index.html>
-- 视频理解 Lab：<https://helia-zhong.github.io/Personal-AI-Replication-Manual/AI-Video-Insight-Lab/web/index.html>
-
-如果 GitHub Pages 刚开启，页面可能需要 1 到 3 分钟完成部署。
+每个网站案例包含问题与目标、关键取舍、三步体验、验证命令和能力边界。项目目录中的 `docs/portfolio.md` 记录本轮修复、具体实验与实际结果；README 提供完整启动说明。
 
 ## 项目目录
 
-| 项目 | 简介 | 在线入口 |
+| 项目 | 主要能力 | 浏览器演示 |
 | --- | --- | --- |
-| AgentFlow Visualizer | 多页面资料处理与人工审核、FastAPI / SQLite、可选 Ollama 模型与评测面板 | [打开](AgentFlow-Visualizer/index.html) |
-| PromptOps Evaluation Lab | Prompt 版本回归评估、发布门禁、Ollama 运行与 SQLite 评估历史 | [打开](PromptOps-Evaluation-Lab/web/index.html) |
-| RAG Evaluation Studio | 多页面 RAG 实验工作台，覆盖可解释 BM25、Recall@K / Precision@K / MRR、失败诊断、SQLite 运行历史与可选 Ollama 生成 | [打开](RAG-Evaluation-Studio/web/index.html) |
-| Agent Run Monitor | Python Trace 采集、SQLite 持久化、并行时间线、异常定位与成本预算控制台 | [打开](Agent-Run-Monitor/web/index.html) |
-| AI Content QA Workbench | 内容 JSON 导入、声明证据核验、SQLite 审核工作区、发布门禁与报告导出 | [打开](AI-Content-QA-Workbench/web/index.html) |
-| Model Router Sandbox | 模型画像与任务契约、硬约束诊断、可解释评分、SQLite 策略实验历史 | [打开](Model-Router-Sandbox/web/index.html) |
-| AI Dataset Curation Lab | AI 数据质量工作台、样本处置持久化、重复泄漏审计与发布门禁运行记录 | [打开](AI-Dataset-Curation-Lab/web/index.html) |
-| AI Connect Four Arena | 四子棋 AI 对弈、Minimax 搜索实验室、可重复 benchmark 与 SQLite 对局记录 | [打开](AI-Connect-Four-Arena/web/index.html) |
-| AI Video Insight Lab | 多模态视频质检、镜头级覆盖诊断、高光版本保存与 SQLite 检查运行记录 | [打开](AI-Video-Insight-Lab/web/index.html) |
-| AutoVision Copilot | VLM 场景理解与风险问答演示 | [打开](AutoVision-Copilot/index.html) |
-| PID Auto Tuning Dashboard | PID 参数调节、智能寻优与响应曲线对比 | [打开](PID-Auto-Tuning-Dashboard/index.html) |
-| Auto Parking Trajectory Simulator | 自动泊车轨迹规划与前端可视化 | [打开](Auto-Parking-Trajectory-Simulator/index.html) |
-| CAN Sentinel | CAN / 传感器时序异常检测系统 | [打开](CAN-Sentinel/web/index.html) |
-| AutoRisk Lab | 场景风险分析、标注样例与评估工作台 | [打开](AutoRisk-Lab/web/index.html) |
-| Vehicle Manual RAG Copilot | 本地手册检索问答助手 | [打开](Vehicle-Manual-RAG-Copilot/web/index.html) |
-| Parking Planner Lab | A* 路径规划、障碍物与动画回放实验 | [打开](Parking-Planner-Lab/web/index.html) |
-| Mechanism Kinematics Lab | 曲柄摇杆机构运动学求解、轨迹可视化与传动角监控 | [打开](https://personal-ai-replication-manual-zu9q4eze6ixxk43nqpz6bf.streamlit.app) |
-| Industrial Motor Health Dashboard | 工业电机转速、轴承温度与超温预警监测 | [打开](Industrial-Motor-Health-Dashboard/index.html) |
+| [AgentFlow Visualizer](AgentFlow-Visualizer/) | 原文引用、人工审核、任务重试与 SQLite 审计 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AgentFlow-Visualizer/index.html) |
+| [PromptOps Evaluation Lab](PromptOps-Evaluation-Lab/) | Prompt 版本比较、任务契约与失败诊断 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/PromptOps-Evaluation-Lab/web/index.html) |
+| [RAG Evaluation Studio](RAG-Evaluation-Studio/) | BM25、独立检索/引用指标、失败诊断 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/RAG-Evaluation-Studio/web/index.html) |
+| [Agent Run Monitor](Agent-Run-Monitor/) | Trace 采集、并行时序、异常与预算分析 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/Agent-Run-Monitor/web/index.html) |
+| [AI Content QA Workbench](AI-Content-QA-Workbench/) | 声明、数字证据、人工复核与发布门禁 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AI-Content-QA-Workbench/web/index.html) |
+| [Model Router Sandbox](Model-Router-Sandbox/) | 任务硬约束、预算与可解释多目标评分 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/Model-Router-Sandbox/web/index.html) |
+| [AI Dataset Curation Lab](AI-Dataset-Curation-Lab/) | JSON 结构检查、重复与泄漏审计、样本复核 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AI-Dataset-Curation-Lab/web/index.html) |
+| [AI Connect Four Arena](AI-Connect-Four-Arena/) | Minimax、Alpha-Beta、搜索节点与剪枝观察 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AI-Connect-Four-Arena/web/index.html) |
+| [AI Video Insight Lab](AI-Video-Insight-Lab/) | 标注时间轴、时长覆盖、重叠高光合并 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AI-Video-Insight-Lab/web/index.html) |
+| [AutoVision Copilot](AutoVision-Copilot/) | 真实像素统计、人工场景标注与规则证据问答 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AutoVision-Copilot/index.html) |
+| [AutoRisk Lab](AutoRisk-Lab/) | 预测导入、标签修订、混淆矩阵与风险低估 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/AutoRisk-Lab/web/index.html) |
+| [Vehicle Manual RAG Copilot](Vehicle-Manual-RAG-Copilot/) | 共享手册检索、引用定位与证据不足拒答 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/Vehicle-Manual-RAG-Copilot/web/index.html) |
+| [PID Auto Tuning Dashboard](PID-Auto-Tuning-Dashboard/) | 闭环仿真、PSO、独立组合工况与实验报告 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/PID-Auto-Tuning-Dashboard/index.html) |
+| [Auto Parking Trajectory Simulator](Auto-Parking-Trajectory-Simulator/) | 切向约束曲线、车辆姿态、曲率与空间余量 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/Auto-Parking-Trajectory-Simulator/index.html) |
+| [CAN Sentinel](CAN-Sentinel/) | 时序 JSON 导入、异常帧与连续片段复盘 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/CAN-Sentinel/web/index.html) |
+| [Parking Planner Lab](Parking-Planner-Lab/) | A*、防对角穿角、点路径与无路径场景 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/Parking-Planner-Lab/web/index.html) |
+| [Mechanism Kinematics Lab](Mechanism-Kinematics-Lab/) | 四杆机构闭合、指定输入杆可转性与可解姿态 | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/Mechanism-Kinematics-Lab/index.html) |
+| [Industrial Motor Health Dashboard](Industrial-Motor-Health-Dashboard/) | 合成信号、迟滞告警、可重复恢复与 CSV | [体验](https://helia-zhong.github.io/Personal-AI-Replication-Manual/Industrial-Motor-Health-Dashboard/index.html) |
 
-## 本地运行
+## 在本地查看网站
+
+需要 Node.js 22+；构建与网站校验不依赖第三方 Node 包。
 
 ```bash
 git clone https://github.com/Helia-zhong/Personal-AI-Replication-Manual.git
 cd Personal-AI-Replication-Manual
+npm test
+npm run build
+python -m http.server 8000 --directory _site
 ```
 
-大多数浏览器项目可以直接双击对应目录下的 `index.html` 或 `web/index.html`。
+访问 `http://127.0.0.1:8000`。网站构建包括首页、18 个案例页、验证页和各项目静态演示。案例内容集中在 `portfolio/projects.json`，视觉样式位于 `assets/site.css`。
 
-机构运动学项目需要 Python 环境：
+## 复现全部项目回归
+
+需要 Python 3.12 和 Node.js。建议在虚拟环境安装统一回归依赖：
 
 ```bash
-cd Mechanism-Kinematics-Lab
-python -m pip install -r requirements.txt
-python -m streamlit run app3.py
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS / Linux: source .venv/bin/activate
+python -m pip install -r requirements-verification.txt
+python scripts/verify-projects.py
 ```
 
-其他项目的具体启动方式以各自目录中的 README 为准。
+脚本对 18 个项目执行独立 Python / Node 回归，不调用真实模型或硬件。全部通过后，可用 `python scripts/verify-projects.py --publish` 更新网站验证记录，再重新构建。
 
-## GitHub Pages
+各项目的 API、CLI、SQLite 和可选 Ollama 用法见对应 README。Streamlit 机构分析保留在 `Mechanism-Kinematics-Lab/app3.py`，同时提供无需服务端的 Pages 入口。
 
-仓库已包含 `.github/workflows/pages.yml`，推送到 `main` 后会自动部署静态网页。
+## 部署
 
-部署成功后，访问：
+`.github/workflows/pages.yml` 先验证全部项目和站内资源，再构建 `_site` 并发布到 GitHub Pages。仓库 Pages 的发布来源应选择 GitHub Actions。发布产物只包含静态资源，不包含 Python 后端、数据库、虚拟环境或 Node 依赖。
 
-```text
-https://helia-zhong.github.io/Personal-AI-Replication-Manual/
-```
+## 证据范围
+
+在线项目包含规则算法、搜索、数值仿真与人工构造样例。真实模型接入需要本地服务，页面会明确区分规则与模型模式。项目内测试与合成数据结果用来检验实现，不代表生产业务成效、通用模型精度或真实硬件表现。
 
 ## License
 
-本仓库使用 [MIT License](LICENSE)。
+[MIT](LICENSE)。独立资源的许可见各项目说明。

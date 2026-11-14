@@ -1,0 +1,11 @@
+{
+  "name": "helia-ai-portfolio",
+  "private": true,
+  "version": "2.0.0",
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "test": "node --test tests/site.test.mjs",
+    "check": "node scripts/check-site.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

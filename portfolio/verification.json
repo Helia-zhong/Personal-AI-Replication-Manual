@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-14",
+  "environment": "Python 3.12.13 / Node / Windows",
+  "checks": [
+    {
+      "name": "AgentFlow-Visualizer",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "PromptOps-Evaluation-Lab",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "RAG-Evaluation-Studio",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "Agent-Run-Monitor",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "AI-Content-QA-Workbench",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "Model-Router-Sandbox",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "AI-Dataset-Curation-Lab",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "AI-Connect-Four-Arena",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "AI-Video-Insight-Lab",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "AutoVision-Copilot",
+      "status": "通过",
+      "detail": "1/1 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "AutoRisk-Lab",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "Vehicle-Manual-RAG-Copilot",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "PID-Auto-Tuning-Dashboard",
+      "status": "通过",
+      "detail": "1/1 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "Auto-Parking-Trajectory-Simulator",
+      "status": "通过",
+      "detail": "1/1 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "CAN-Sentinel",
+      "status": "通过",
+      "detail": "1/1 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "Parking-Planner-Lab",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "Mechanism-Kinematics-Lab",
+      "status": "通过",
+      "detail": "2/2 条本地回归验证命令通过；未调用真实模型或硬件。"
+    },
+    {
+      "name": "Industrial-Motor-Health-Dashboard",
+      "status": "通过",
+      "detail": "1/1 条本地回归验证命令通过；未调用真实模型或硬件。"
+    }
+  ]
+}

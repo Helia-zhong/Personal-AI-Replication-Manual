@@ -1,0 +1,4 @@
+# Python 3.12.13; dependencies used by the complete local regression run.
+fastapi==0.162.7
+httpx==0.28.1
+numpy==2.5.4
