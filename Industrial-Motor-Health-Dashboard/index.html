@@ -15,7 +15,7 @@
     .container { max-width: 1400px; margin: 0 auto; }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
     .title { font-size: 2.5rem; font-weight: bold; color: #06B6D4; }
-    .warning {
+    .warning-banner {
       background: rgba(239, 68, 68, 0.2);
       border: 2px solid #EF4444;
       padding: 0.75rem 1.5rem;
@@ -25,7 +25,7 @@
       gap: 0.5rem;
       animation: pulse 2s infinite;
     }
-    .warning.show { display: flex; }
+    .warning-banner.show { display: flex; }
     .warning-text { color: #EF4444; font-weight: 600; }
     .export-btn {
       background: #1F2937;
@@ -54,7 +54,7 @@
     .stat-card { background: #1F2937; border: 1px solid rgba(6, 182, 212, 0.3); border-radius: 0.5rem; padding: 1rem; }
     .stat-label { color: #9CA3AF; font-size: 0.875rem; }
     .stat-value { font-size: 2rem; font-weight: bold; color: #06B6D4; }
-    .stat-value.warning { color: #EF4444; }
+    .stat-value.is-warning { color: #EF4444; }
     .stat-value.normal { color: #10B981; }
     .log-panel {
       background: rgba(0, 0, 0, 0.8);
@@ -82,6 +82,7 @@
     .log-level.WARN { color: #FBBF24; }
     .log-message { color: #D1D5DB; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    canvas {max-width:100%;height:auto} .header {flex-wrap:wrap;gap:16px} @media(max-width:700px){body{padding:1rem}.grid{grid-template-columns:1fr}.title{font-size:1.7rem}.stats{grid-template-columns:1fr}}
     .temp-display { text-align: center; margin-top: 1rem; }
     .temp-label { color: #9CA3AF; }
     .temp-value { font-size: 2rem; font-weight: bold; }
@@ -93,13 +94,15 @@
       <h1 class="title">工业电机健康状态监测大屏</h1>
       <div style="display: flex; gap: 1rem; align-items: center;">
         <button class="export-btn" onclick="exportCSV()">📥 导出历史运行数据 (CSV)</button>
-        <div class="warning" id="warning">
+        <div class="warning-banner" id="warning">
           <span style="font-size: 1.5rem;">⚠️</span>
           <span class="warning-text">温度超限警告</span>
         </div>
       </div>
     </div>
 
+    <p style="color:#9CA3AF;margin-bottom:18px">模拟数据 · 告警高于 80°C 触发，低于 77°C 恢复 · 非真实设备监测</p>
+    <div style="margin-bottom:20px"><label for="demoScenario">复现案例：</label><select id="demoScenario" class="export-btn"><option value="normal">正常运行</option><option value="overheat">持续过热</option><option value="recovery">过热后恢复</option></select> <button type="button" class="export-btn" id="replayScenario">回放 180 秒案例（种子 7）</button></div>
     <div class="grid">
       <div class="card">
         <h2 class="card-title">实时转速</h2>
@@ -150,6 +153,7 @@
     </div>
   </div>
 
+  <script src="alarm.js"></script>
   <script>
     // 高斯噪声生成器
     function gaussianNoise(mean = 0, stdDev = 1) {
@@ -159,6 +163,8 @@
       return z0 * stdDev + mean;
     }
 
+    const alarm = MotorAlarm.create();
+    let currentWarning = false;
     // 全局变量
     let rpm = 1550;
     let currentTemp = 50;
@@ -183,6 +189,7 @@
     }
     temperature = initTemp;
     targetTemp = initTarget;
+    currentTemp = temperature;
 
     // 日志函数
     function addLog(level, message) {
@@ -209,7 +216,7 @@
         new Date(item.timestamp).toLocaleString('zh-CN'),
         item.rpm,
         item.temp.toFixed(2),
-        item.temp > 80 ? '预警' : '正常'
+        item.warning ? '预警' : '正常'
       ]);
       const csvContent = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
       const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -382,17 +389,17 @@
       document.getElementById('rpmValue').textContent = rpm;
       document.getElementById('statRpm').textContent = rpm + ' RPM';
 
-      const tempColor = currentTemp > 80 ? '#EF4444' : '#06B6D4';
-      const tempClass = currentTemp > 80 ? 'warning' : 'normal';
+      const tempColor = currentWarning ? '#EF4444' : '#06B6D4';
+      const tempClass = currentWarning ? 'is-warning' : 'normal';
       document.getElementById('tempValue').style.color = tempColor;
       document.getElementById('tempValue').textContent = currentTemp.toFixed(1) + '°C';
       document.getElementById('statTemp').className = 'stat-value ' + tempClass;
       document.getElementById('statTemp').textContent = currentTemp.toFixed(1) + '°C';
       document.getElementById('statStatus').className = 'stat-value ' + tempClass;
-      document.getElementById('statStatus').textContent = currentTemp > 80 ? '预警' : '正常';
+      document.getElementById('statStatus').textContent = currentWarning ? '预警' : '正常';
 
       const warning = document.getElementById('warning');
-      if (currentTemp > 80) {
+      if (currentWarning) {
         warning.classList.add('show');
       } else {
         warning.classList.remove('show');
@@ -410,7 +417,7 @@
     let lastLogTemp = temperature;
     let dataCounter = 0;
 
-    setInterval(() => {
+    const liveInterval = setInterval(() => {
       time += 1;
 
       // 温度模拟
@@ -431,7 +438,9 @@
       // 更新数据
       temperatureData.shift();
       temperatureData.push({ time: temperatureData[temperatureData.length - 1].time + 1, temp: currentTemp });
-      allHistoryData.push({ timestamp: Date.now(), rpm, temp: currentTemp });
+      const alarmState = alarm.update(currentTemp);
+      currentWarning = alarmState.warning;
+      allHistoryData.push({ timestamp: Date.now(), rpm, temp: currentTemp, warning: currentWarning });
 
       // 日志
       if (Math.abs(currentTemp - lastLogTemp) >= 3) {
@@ -439,19 +448,18 @@
         lastLogTemp = currentTemp;
       }
 
-      const wasWarning = document.getElementById('warning').classList.contains('show');
-      const isWarning = currentTemp > 80;
+      const isWarning = currentWarning;
 
-      if (isWarning && !wasWarning) {
+      if (alarmState.transition === 'raised') {
         addLog('WARN', `⚠️ 轴承温度异常，当前值: ${currentTemp.toFixed(1)}°C`);
-      } else if (!isWarning && wasWarning) {
+      } else if (alarmState.transition === 'recovered') {
         addLog('INFO', `✓ 温度恢复正常: ${currentTemp.toFixed(1)}°C`);
       } else if (isWarning && dataCounter % 10 === 0) {
         addLog('WARN', `持续高温警告: ${currentTemp.toFixed(1)}°C`);
       }
 
       if (dataCounter % 30 === 0) {
-        addLog('INFO', `运行状态正常 | 转速: ${rpm} RPM | 温度: ${currentTemp.toFixed(1)}°C`);
+        addLog('INFO', `运行状态${isWarning ? '预警' : '正常'} | 转速: ${rpm} RPM | 温度: ${currentTemp.toFixed(1)}°C`);
       }
 
       dataCounter++;
@@ -461,6 +469,18 @@
       drawTempChart();
       updateDisplay();
     }, 1000);
+    document.getElementById('replayScenario').addEventListener('click', () => {
+      clearInterval(liveInterval);
+      const name = document.getElementById('demoScenario').value;
+      const rows = MotorAlarm.scenario(name, 7);
+      temperatureData = rows.map(v => ({time:v.time,temp:v.temp}));
+      const start = Date.now() - 179000;
+      allHistoryData = rows.map(v => ({...v,timestamp:start+v.time*1000}));
+      const end = rows[rows.length-1];rpm=end.rpm;currentTemp=end.temp;currentWarning=end.warning;
+      logs=[];addLog('INFO', `离线案例 ${name}，种子7，180秒；实时循环已暂停，刷新恢复`);
+      rows.filter(v=>v.transition).forEach(v=>addLog(v.warning?'WARN':'INFO', `样本 t=${v.time}s：${v.transition==='raised'?'触发过热告警':'恢复正常'} (${v.temp.toFixed(1)}°C)`));
+      drawGauge();drawTempChart();updateDisplay();
+    });
   </script>
 </body>
 </html>

@@ -1,0 +1,6 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'alarm.js'),'utf8'),context);const E=context.MotorAlarm;
+test('threshold crossing raises once and sustained heat does not repeat first alarm',()=>{const a=E.create();assert.equal(a.update(80).warning,false);assert.equal(a.update(81).transition,'raised');for(let i=0;i<10;i++)assert.equal(a.update(85).transition,null);});
+test('hysteresis avoids flapping and recovery is emitted once',()=>{const a=E.create();a.update(81);assert.equal(a.update(79).warning,true);assert.equal(a.update(76).transition,'recovered');assert.equal(a.update(75).transition,null);});
+test('deterministic recovery case raises and recovers exactly once',()=>{const r=E.scenario('recovery',7);assert.equal(r.filter(v=>v.transition==='raised').length,1);assert.equal(r.filter(v=>v.transition==='recovered').length,1);assert.equal(r.at(-1).warning,false);assert.deepEqual(r,E.scenario('recovery',7));});
+test('normal scenario never raises an alarm',()=>assert.equal(E.scenario('normal').filter(v=>v.warning).length,0));

@@ -1,3 +1,4 @@
+import './alarm.js'
 import { useState, useEffect } from 'react'
 import SpeedGauge from './SpeedGauge.jsx'
 import TemperatureChart from './TemperatureChart.jsx'
@@ -25,7 +26,7 @@ function App() {
       new Date(item.timestamp).toLocaleString('zh-CN'),
       item.rpm,
       item.temp.toFixed(2),
-      item.temp > 80 ? '预警' : '正常'
+      item.warning ? '预警' : '正常'
     ])
 
     const csvContent = [
@@ -44,6 +45,7 @@ function App() {
 
   useEffect(() => {
     // 工业级物理模拟参数
+    const alarm = globalThis.MotorAlarm.create()
     let time = 0 // 时间计数器（秒）
     let temperature = 50 // 初始温度 50°C
     let targetTemp = 50 // 目标温度，将逐渐上升
@@ -78,6 +80,7 @@ function App() {
     setTemperatureData(initialData)
     temperature = initTemp
     targetTemp = initTarget
+    setCurrentTemp(initTemp)
 
     addLog('INFO', '系统初始化完成，开始实时监测')
     addLog('INFO', `初始温度: ${temperature.toFixed(1)}°C, 转速: ${baseRpm} RPM`)
@@ -119,11 +122,14 @@ function App() {
         return newData
       })
 
+      const alarmState = alarm.update(newTemp)
+
       // 记录历史数据
       setAllHistoryData(prev => [...prev, {
         timestamp: Date.now(),
         rpm: clampedRpm,
-        temp: newTemp
+        temp: newTemp,
+        warning: alarmState.warning
       }])
 
       // 温度变化日志（每变化3度记录一次）
@@ -133,13 +139,12 @@ function App() {
       }
 
       // 超温警报
-      const wasWarning = showWarning
-      const isWarning = newTemp > 80
+      const isWarning = alarmState.warning
       setShowWarning(isWarning)
 
-      if (isWarning && !wasWarning) {
+      if (alarmState.transition === 'raised') {
         addLog('WARN', `⚠️ 轴承温度异常，当前值: ${newTemp.toFixed(1)}°C`)
-      } else if (!isWarning && wasWarning) {
+      } else if (alarmState.transition === 'recovered') {
         addLog('INFO', `✓ 温度恢复正常: ${newTemp.toFixed(1)}°C`)
       } else if (isWarning && dataCounter % 10 === 0) {
         addLog('WARN', `持续高温警告: ${newTemp.toFixed(1)}°C`)
@@ -147,7 +152,7 @@ function App() {
 
       // 每30秒记录一次运行状态
       if (dataCounter % 30 === 0) {
-        addLog('INFO', `运行状态正常 | 转速: ${clampedRpm} RPM | 温度: ${newTemp.toFixed(1)}°C`)
+        addLog('INFO', `运行状态${isWarning ? '预警' : '正常'} | 转速: ${clampedRpm} RPM | 温度: ${newTemp.toFixed(1)}°C`)
       }
 
       dataCounter++
@@ -198,14 +203,14 @@ function App() {
         </div>
         <div className="bg-gray-800 rounded-lg p-4 border border-cyan-500/30">
           <div className="text-gray-400 text-sm">当前温度</div>
-          <div className={`text-3xl font-bold ${currentTemp > 80 ? 'text-red-500' : 'text-green-400'}`}>
+          <div className={`text-3xl font-bold ${showWarning ? 'text-red-500' : 'text-green-400'}`}>
             {currentTemp.toFixed(1)}°C
           </div>
         </div>
         <div className="bg-gray-800 rounded-lg p-4 border border-cyan-500/30">
           <div className="text-gray-400 text-sm">运行状态</div>
-          <div className={`text-3xl font-bold ${currentTemp > 80 ? 'text-red-500' : 'text-green-400'}`}>
-            {currentTemp > 80 ? '预警' : '正常'}
+          <div className={`text-3xl font-bold ${showWarning ? 'text-red-500' : 'text-green-400'}`}>
+            {showWarning ? '预警' : '正常'}
           </div>
         </div>
       </div>
