@@ -1,64 +1,30 @@
 # AutoRisk Lab
 
-AutoRisk Lab 是一个行车场景风险分析平台原型。项目内置小型样例数据集，围绕场景、对象标注、风险等级、问题和模型输出构建一个可浏览、可评估的 VLM 风险理解工作台。
+风险预测评估与人工复核工作台。使用 4 条人工构造的行车场景，支持导入预测、修订标注、生成真实混淆矩阵和风险低估列表。没有输入预测时不显示准确率，内置模拟说明不作为模型实测。
 
-## 功能
+## 浏览器体验
 
-- 内置多类行车场景：城市路口、高速跟车、停车场倒车、雨天夜间道路。
-- 每个样例包含对象标注、风险等级、问题、预期输出和模拟模型输出。
-- 浏览器端展示场景示意图、目标框、风险标签和建议动作。
-- 评估脚本计算风险等级准确率、严重风险召回率和混淆矩阵。
-- 页面可直接打开，也可以配合 `data/scenes.json` 做后续数据集扩展。
+通过 GitHub Pages 打开 `web/index.html`，或在仓库根目录运行 `python -m http.server 8000`。前端从唯一的 `data/scenes.json` 读取场景，需通过 HTTP 访问。
 
-## 快速运行
+逐个录入预测标签，或粘贴：
 
-### 浏览器演示
-
-直接打开：
-
-```text
-web/index.html
+```json
+[{"id":"urban-crosswalk-001","risk_level":"low"}]
 ```
 
-### 数据集评估
+导入支持 low / medium / high，拒绝未知 ID、重复 ID 和非法标签。可单独修订人工标签，浏览器本地保存；JSON 报告包含预测、标签修订和计算结果，支持重新导入。
+
+## CLI 与验证
 
 ```bash
-cd AutoRisk-Lab
 python scripts/evaluate.py
+python scripts/evaluate.py --predictions report.json
+python -m unittest discover -s scripts -p test_evaluate.py -v
+node scripts/test_engine.js
 ```
 
-## 项目结构
+无预测时准确率与高风险召回为 null；部分预测只以已评估样本为准确率分母。5 项 Python 测试含前后端一致性，9 个 Node 断言覆盖真实漏判与导入边界。
 
-```text
-AutoRisk-Lab/
-├── README.md
-├── data/
-│   └── scenes.json
-├── scripts/
-│   └── evaluate.py
-└── web/
-    └── index.html
-```
+[作品案例、三步体验与取舍](docs/portfolio.md)。人工场景、SVG 框和内置说明不代表真实 VLM；外部预测的来源由使用者记录，4 条样本不足以外推模型效果。
 
-## 数据格式
-
-每条样例包含：
-
-- `id`: 场景编号。
-- `scene_type`: 场景类型。
-- `risk_level`: 人工标注风险等级。
-- `objects`: 场景目标与位置。
-- `question`: 针对画面的用户问题。
-- `expected_answer`: 标准说明。
-- `model_output`: 模拟模型输出与风险预测。
-
-## 可扩展方向
-
-- 替换为真实脱敏行车图片或视频帧。
-- 接入 VLM API，保存真实模型输出。
-- 增加错误分析、人工复核和标注导出。
-- 使用更细粒度风险标签，例如遮挡、横穿、近距离跟车、盲区目标。
-
-## License
-
-本项目随仓库使用 MIT License，详见根目录 [LICENSE](../LICENSE)。
+MIT，见根目录 [LICENSE](../LICENSE)。
