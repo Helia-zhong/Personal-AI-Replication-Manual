@@ -11,16 +11,36 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from contracts import ExperimentRequest, ModelProfile, RoutingTask, WeightProfile
-from model_router import load_models, load_tasks, route_all, route_task
+from model_router import load_models, load_tasks, route_all, route_task, score_model
 from store import ExperimentStore
 
 
 class RoutingTests(unittest.TestCase):
+    def test_cost_weight_prefers_cheaper_eligible_model(self):
+        task = copy.deepcopy(load_tasks()[0])
+        result = route_task(task, weights={"quality": 0, "safety": 0, "latency": 0, "cost": 1, "context": 0})
+        self.assertEqual(result["recommended"]["model_id"], "local-private")
+        scores = [item["score"] for item in result["candidates"]]
+        self.assertGreater(max(scores), min(scores))
+
+    def test_window_reserves_expected_output(self):
+        task = copy.deepcopy(load_tasks()[0])
+        model = copy.deepcopy(load_models()[0])
+        model["context_window"] = task["context_tokens"]
+        result = route_task(task, models=[model])
+        self.assertIsNone(result["recommended"])
+        self.assertIn("上下文窗口不足", result["rejected"][0]["reasons"])
+
+    def test_free_model_with_zero_budget_has_full_cost_score(self):
+        task = copy.deepcopy(load_tasks()[0]); task["max_budget_usd"] = 0
+        model = copy.deepcopy(load_models()[0]); model.update(input_cost_per_1k=0, output_cost_per_1k=0)
+        self.assertEqual(score_model(model, task)["score_breakdown"]["cost_score"], 1)
+
     def test_baseline_shape_and_blocked_task(self):
         result = route_all()
         self.assertEqual(result["route_count"], 5)
         self.assertEqual(result["routes"][1]["recommended"], None)
-        self.assertEqual(result["routes"][0]["recommended"]["model_id"], "balanced-pro")
+        self.assertEqual(result["routes"][0]["recommended"]["model_id"], "fast-mini")
         self.assertEqual(sum(len(route["rejected"]) for route in result["routes"]), 17)
 
     def test_weight_override_changes_score_but_not_constraints(self):

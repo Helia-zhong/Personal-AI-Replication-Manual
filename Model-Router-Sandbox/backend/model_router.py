@@ -43,7 +43,7 @@ def passes_hard_constraints(model: dict[str, Any], task: dict[str, Any]) -> tupl
     required_privacy = "private" if task["privacy"] == "restricted" else task["privacy"]
     if PRIVACY_RANK[model["privacy_mode"]] < PRIVACY_RANK[required_privacy]:
         reasons.append("隐私模式不足")
-    if model["context_window"] < task["context_tokens"]:
+    if model["context_window"] < task["context_tokens"] + task["expected_output_tokens"]:
         reasons.append("上下文窗口不足")
     if estimate_cost(model, task) > task["max_budget_usd"]:
         reasons.append("超过预算上限")
@@ -56,8 +56,8 @@ def score_model(model: dict[str, Any], task: dict[str, Any], weights: dict[str, 
     quality_score = model["quality"].get(task["task_type"], 0)
     cost = estimate_cost(model, task)
     latency_score = min(task["latency_budget_ms"] / max(model["latency_ms_p95"], 1), 1.0)
-    cost_score = min(task["max_budget_usd"] / max(cost, 0.000001), 1.0)
-    context_score = min(model["context_window"] / max(task["context_tokens"], 1), 4.0) / 4.0
+    cost_score = max(0.0, 1 - cost / task["max_budget_usd"]) if task["max_budget_usd"] else float(cost == 0)
+    context_score = min(model["context_window"] / max(task["context_tokens"] + task["expected_output_tokens"], 1), 4.0) / 4.0
     safety_score = model["safety_score"]
 
     weights = weights or default_weights(task)
@@ -98,7 +98,7 @@ def build_reasons(
     reasons = [f"{task['task_type']} 质量分 {quality_score:.2f}。"]
     if model["privacy_mode"] in {"enterprise", "private"}:
         reasons.append(f"满足 {task['privacy']} 隐私要求。")
-    if model["context_window"] >= task["context_tokens"] * 2:
+    if model["context_window"] >= (task["context_tokens"] + task["expected_output_tokens"]) * 2:
         reasons.append("上下文窗口余量充足。")
     if cost <= task["max_budget_usd"] * 0.5:
         reasons.append("成本低于预算的一半。")

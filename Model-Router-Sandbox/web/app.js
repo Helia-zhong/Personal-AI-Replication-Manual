@@ -46,7 +46,7 @@
     const reasons = [];
     const requiredPrivacy = task.privacy === "restricted" ? "private" : task.privacy;
     if (PRIVACY_RANK[model.privacy_mode] < PRIVACY_RANK[requiredPrivacy]) reasons.push("隐私模式不足");
-    if (model.context_window < task.context_tokens) reasons.push("上下文窗口不足");
+    if (model.context_window < task.context_tokens + task.expected_output_tokens) reasons.push("上下文窗口不足");
     if (estimateCost(model, task) > task.max_budget_usd) reasons.push("超过预算上限");
     if ((model.quality[task.task_type] ?? 0) < task.min_quality) reasons.push("任务质量低于要求");
     return reasons;
@@ -55,7 +55,7 @@
   function buildReasons(model, task, qualityScore, cost, latencyScore) {
     const reasons = [`${task.task_type} 质量分 ${qualityScore.toFixed(2)}。`];
     if (["enterprise", "private"].includes(model.privacy_mode)) reasons.push(`满足 ${task.privacy} 隐私要求。`);
-    if (model.context_window >= task.context_tokens * 2) reasons.push("上下文窗口余量充足。");
+    if (model.context_window >= (task.context_tokens + task.expected_output_tokens) * 2) reasons.push("上下文窗口余量充足。");
     if (cost <= task.max_budget_usd * 0.5) reasons.push("成本低于预算的一半。");
     if (latencyScore >= 1) reasons.push("P95 延迟满足任务预算。");
     if (RISK_RANK[task.risk_level] >= 3 && model.safety_score >= 0.9) reasons.push("高风险任务优先选择安全分更高的模型。");
@@ -66,8 +66,8 @@
     const qualityScore = model.quality[task.task_type] ?? 0;
     const cost = estimateCost(model, task);
     const latencyScore = Math.min(task.latency_budget_ms / Math.max(model.latency_ms_p95, 1), 1);
-    const costScore = Math.min(task.max_budget_usd / Math.max(cost, 0.000001), 1);
-    const contextScore = Math.min(model.context_window / Math.max(task.context_tokens, 1), 4) / 4;
+    const costScore = task.max_budget_usd ? Math.max(0, 1 - cost / task.max_budget_usd) : Number(cost === 0);
+    const contextScore = Math.min(model.context_window / Math.max(task.context_tokens + task.expected_output_tokens, 1), 4) / 4;
     const breakdown = {
       quality_score: qualityScore,
       safety_score: model.safety_score,
