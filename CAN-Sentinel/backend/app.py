@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
 if __package__ is None:
@@ -26,14 +26,19 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/sample-stream")
-def sample_stream(scenario: str = "normal", count: int = 180, seed: int = 42) -> dict:
+def sample_stream(scenario: str = "normal", count: int = Query(180, ge=1, le=10000), seed: int = 42) -> dict:
+    if scenario not in {"normal", "voltage_drop", "pedal_conflict", "steering_mismatch", "thermal_rise", "sensor_spike"}:
+        raise HTTPException(status_code=422, detail="Unknown scenario")
     frames = generate_trace(scenario=scenario, count=count, seed=seed)
     return {"scenario": scenario, "frames": frames, "analysis": detect_anomalies(frames)}
 
 
 @app.post("/api/analyze")
 def analyze_trace(payload: TraceRequest) -> dict:
-    return detect_anomalies(payload.frames)
+    try:
+        return detect_anomalies(payload.frames)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 if __name__ == "__main__":

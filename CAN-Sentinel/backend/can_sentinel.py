@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
-from math import sin
+from math import sin, isfinite
 from random import Random
 from statistics import median
-from typing import Iterable
 
 
 SIGNALS = [
@@ -77,34 +76,16 @@ def generate_trace(scenario: str = "normal", count: int = 180, seed: int = 42) -
     return [asdict(frame) for frame in frames]
 
 
-def _mad(values: Iterable[float]) -> float:
-    values = list(values)
-    center = median(values)
-    deviations = [abs(v - center) for v in values]
-    return median(deviations) or 1.0
-
-
-def _robust_score(value: float, center: float, scale: float) -> float:
-    return abs(value - center) / (1.4826 * scale)
-
-
 def detect_anomalies(frames: list[dict]) -> dict:
+    validate_frames(frames)
     if not frames:
-        return {"summary": {"risk": "unknown", "score": 0, "events": 0}, "events": [], "signals": SIGNALS}
+        return {"summary": {"risk": "unknown", "score": 0, "events": 0, "high_events": 0, "medium_events": 0, "episodes": 0}, "events": [], "episodes": [], "signals": SIGNALS}
 
-    centers = {signal: median(frame[signal] for frame in frames) for signal in SIGNALS}
-    scales = {signal: _mad(frame[signal] for frame in frames) for signal in SIGNALS}
     events: list[dict] = []
 
-    for frame in frames:
+    for index, frame in enumerate(frames):
         rules: list[str] = []
         score = 0.0
-
-        for signal in SIGNALS:
-            z = _robust_score(float(frame[signal]), centers[signal], scales[signal])
-            if z > 4.8:
-                rules.append(f"{signal} robust z-score {z:.1f}")
-                score += min(z, 12)
 
         if frame["battery_v"] < 12.0:
             rules.append("battery voltage below 12.0 V")
@@ -112,14 +93,16 @@ def detect_anomalies(frames: list[dict]) -> dict:
         if frame["throttle_pct"] > 55 and frame["brake_pct"] > 25:
             rules.append("throttle and brake conflict")
             score += 10
-        if abs(frame["steering_deg"]) > 8 and abs(frame["yaw_rate_dps"]) < 1.0:
-            rules.append("steering angle without matching yaw response")
+        if abs(frame["steering_deg"]) > 4 and abs(frame["yaw_rate_dps"] - frame["steering_deg"] * 0.18) > 1.2:
+            rules.append("yaw response residual above 1.2 deg/s")
             score += 7
         if frame["coolant_temp_c"] > 95:
             rules.append("coolant temperature above 95 C")
             score += 9
-        if frame["rpm"] > 4200 and frame["speed_kph"] < 65:
-            rules.append("rpm spike inconsistent with vehicle speed")
+        # Offline centred window: two adjacent spikes cannot define their own baseline.
+        nearby = [frames[j]["rpm"] for j in range(max(0, index - 3), min(len(frames), index + 4)) if j != index]
+        if len(nearby) >= 3 and abs(frame["rpm"] - median(nearby)) > 700:
+            rules.append("rpm local median residual above 700 rpm")
             score += 7
 
         if rules:
@@ -139,6 +122,13 @@ def detect_anomalies(frames: list[dict]) -> dict:
     risk = "high" if high else "medium" if medium else "normal" if not events else "low"
     top_score = max((event["score"] for event in events), default=0)
 
+    episodes = []
+    for event in events:
+        if episodes and event["timestamp_s"] - episodes[-1]["end_s"] <= 0.21:
+            episodes[-1]["end_s"] = event["timestamp_s"]
+            episodes[-1]["samples"] += 1
+        else:
+            episodes.append({"start_s": event["timestamp_s"], "end_s": event["timestamp_s"], "samples": 1})
     return {
         "summary": {
             "risk": risk,
@@ -146,7 +136,25 @@ def detect_anomalies(frames: list[dict]) -> dict:
             "events": len(events),
             "high_events": high,
             "medium_events": medium,
+            "episodes": len(episodes),
         },
         "events": events,
         "signals": SIGNALS,
+        "episodes": episodes,
     }
+
+
+def validate_frames(frames: list[dict]) -> None:
+    if not isinstance(frames, list) or len(frames) > 10000:
+        raise ValueError("frames must be a list of at most 10000 frames")
+    previous = -1.0
+    for index, frame in enumerate(frames):
+        for key in ["timestamp_s", *SIGNALS]:
+            value = frame.get(key) if isinstance(frame, dict) else None
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+                raise ValueError(f"frame {index}: {key} must be a finite number")
+        if frame["timestamp_s"] < 0 or frame["timestamp_s"] <= previous:
+            raise ValueError(f"frame {index}: timestamps must be nonnegative and strictly increasing")
+        previous = frame["timestamp_s"]
+        if not all(0 <= frame[key] <= 100 for key in ["throttle_pct", "brake_pct"]):
+            raise ValueError(f"frame {index}: pedal percentages must be within 0..100")

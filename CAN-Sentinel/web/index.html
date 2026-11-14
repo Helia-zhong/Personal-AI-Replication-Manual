@@ -134,15 +134,16 @@
           <button class="primary" id="runBtn" type="button">分析数据流</button>
           <button id="nextBtn" type="button">换一组样本</button>
         </div>
+        <div class="control"><label for="traceFile">导入 JSON 帧数组（最多 2 MB / 10000 帧）</label><input type="file" id="traceFile" accept=".json,application/json"></div>
         <div class="status" id="statusBox">等待分析。</div>
-        <p class="note">前端内置同构检测逻辑，可脱离后端直接运行。后端版本位于 `backend/`，用于 API 接入和批量分析。</p>
+        <p class="note">离线规则诊断，样本为模拟信号。转向比例与阈值需用设备数据校准；局部中值使用未来三帧，不宣称实时诊断。JSON 字段与 data/sample_trace.json 一致。</p>
       </aside>
 
       <section class="panel">
         <h2 class="panel-title">诊断看板</h2>
         <div class="metrics">
           <div class="metric blue"><span>样本帧数</span><strong id="frameCount">-</strong></div>
-          <div class="metric amber"><span>异常事件</span><strong id="eventCount">-</strong></div>
+          <div class="metric amber"><span>异常帧数</span><strong id="eventCount">-</strong></div>
           <div class="metric red"><span>最高风险分</span><strong id="riskScore">-</strong></div>
           <div class="metric green"><span>当前状态</span><strong id="riskLevel">-</strong></div>
         </div>
@@ -163,116 +164,15 @@
     </section>
   </main>
 
+  <script src="engine.js"></script>
   <script>
     let seed = 42;
     const signals = ['speed_kph', 'rpm', 'throttle_pct', 'brake_pct', 'steering_deg', 'yaw_rate_dps', 'battery_v', 'coolant_temp_c'];
     const scenarioEl = document.getElementById('scenario');
     const chart = document.getElementById('chart');
 
-    function rngFactory(baseSeed) {
-      let s = baseSeed >>> 0;
-      return () => {
-        s = (1664525 * s + 1013904223) >>> 0;
-        return s / 4294967296;
-      };
-    }
-
-    function noise(rand, amp) {
-      return (rand() * 2 - 1) * amp;
-    }
-
-    function generateTrace(scenario, count = 180, baseSeed = 42) {
-      const rand = rngFactory(baseSeed);
-      const frames = [];
-      for (let i = 0; i < count; i += 1) {
-        const t = +(i * 0.2).toFixed(2);
-        let speed = 42 + 12 * Math.sin(i / 26) + noise(rand, 1.2);
-        let throttle = 28 + 18 * Math.sin(i / 35 + 0.8) + noise(rand, 2.5);
-        let brake = Math.max(0, 8 * Math.sin(i / 21 - 1.4) + noise(rand, 1.0));
-        const steering = 9 * Math.sin(i / 18) + noise(rand, 1.2);
-        let yaw = steering * 0.18 + noise(rand, 0.8);
-        let rpm = 850 + speed * 35 + throttle * 7 + noise(rand, 50);
-        let battery = 13.6 + noise(rand, 0.08);
-        let coolant = 82 + 2.5 * Math.sin(i / 45) + noise(rand, 0.3);
-
-        if (scenario === 'voltage_drop' && i >= 70 && i <= 112) battery -= 2.2 + 0.35 * Math.sin(i / 7);
-        if (scenario === 'pedal_conflict' && i >= 82 && i <= 124) {
-          throttle = 72 + noise(rand, 4);
-          brake = 46 + noise(rand, 3);
-        }
-        if (scenario === 'steering_mismatch' && i >= 60 && i <= 118) yaw = -steering * 0.08 + noise(rand, 0.5);
-        if (scenario === 'thermal_rise' && i >= 65) coolant += (i - 64) * 0.14;
-        if (scenario === 'sensor_spike' && [48, 49, 96, 97, 144].includes(i)) {
-          rpm += 1400 + noise(rand, 90);
-          speed += 12 + rand() * 6;
-        }
-
-        frames.push({
-          timestamp_s: t,
-          speed_kph: +Math.max(0, speed).toFixed(2),
-          rpm: +Math.max(0, rpm).toFixed(1),
-          throttle_pct: +Math.min(100, Math.max(0, throttle)).toFixed(1),
-          brake_pct: +Math.min(100, Math.max(0, brake)).toFixed(1),
-          steering_deg: +steering.toFixed(2),
-          yaw_rate_dps: +yaw.toFixed(2),
-          battery_v: +battery.toFixed(2),
-          coolant_temp_c: +coolant.toFixed(2)
-        });
-      }
-      return frames;
-    }
-
-    function median(values) {
-      const sorted = [...values].sort((a, b) => a - b);
-      const mid = Math.floor(sorted.length / 2);
-      return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-    }
-
-    function detect(frames) {
-      const centers = Object.fromEntries(signals.map(signal => [signal, median(frames.map(f => f[signal]))]));
-      const scales = Object.fromEntries(signals.map(signal => {
-        const center = centers[signal];
-        const mad = median(frames.map(f => Math.abs(f[signal] - center))) || 1;
-        return [signal, mad];
-      }));
-      const events = [];
-      for (const frame of frames) {
-        const rules = [];
-        let score = 0;
-        for (const signal of signals) {
-          const z = Math.abs(frame[signal] - centers[signal]) / (1.4826 * scales[signal]);
-          if (z > 4.8) {
-            rules.push(`${signal} robust z-score ${z.toFixed(1)}`);
-            score += Math.min(z, 12);
-          }
-        }
-        if (frame.battery_v < 12.0) { rules.push('battery voltage below 12.0 V'); score += 8; }
-        if (frame.throttle_pct > 55 && frame.brake_pct > 25) { rules.push('throttle and brake conflict'); score += 10; }
-        if (Math.abs(frame.steering_deg) > 8 && Math.abs(frame.yaw_rate_dps) < 1.0) { rules.push('steering angle without matching yaw response'); score += 7; }
-        if (frame.coolant_temp_c > 95) { rules.push('coolant temperature above 95 C'); score += 9; }
-        if (frame.rpm > 4200 && frame.speed_kph < 65) { rules.push('rpm spike inconsistent with vehicle speed'); score += 7; }
-        if (rules.length) {
-          events.push({
-            timestamp_s: frame.timestamp_s,
-            severity: score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low',
-            score: +score.toFixed(2),
-            rules,
-            snapshot: frame
-          });
-        }
-      }
-      const high = events.filter(e => e.severity === 'high').length;
-      const medium = events.filter(e => e.severity === 'medium').length;
-      return {
-        summary: {
-          risk: high ? 'high' : medium ? 'medium' : events.length ? 'low' : 'normal',
-          score: Math.max(0, ...events.map(e => e.score)),
-          events: events.length
-        },
-        events
-      };
-    }
-
+    const { generateTrace, detect } = CANEngine;
+    let importedFrames = null;
     function setupCanvas() {
       const ratio = window.devicePixelRatio || 1;
       const rect = chart.getBoundingClientRect();
@@ -328,7 +228,7 @@
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 5]);
       for (const event of events) {
-        const idx = Math.round(event.timestamp_s / 0.2);
+        const idx = frames.findIndex(f => f.timestamp_s === event.timestamp_s);
         const xx = x(idx);
         ctx.beginPath();
         ctx.moveTo(xx, top);
@@ -357,20 +257,29 @@
     }
 
     function analyze() {
-      const frames = generateTrace(scenarioEl.value, 180, seed);
+      const frames = importedFrames || generateTrace(scenarioEl.value, 180, seed);
       const result = detect(frames);
       document.getElementById('frameCount').textContent = frames.length;
       document.getElementById('eventCount').textContent = result.summary.events;
       document.getElementById('riskScore').textContent = result.summary.score.toFixed(1);
       document.getElementById('riskLevel').textContent = result.summary.risk;
-      document.getElementById('statusBox').textContent = `当前场景：${scenarioEl.options[scenarioEl.selectedIndex].text}。检测到 ${result.summary.events} 个异常事件，风险等级为 ${result.summary.risk}。`;
+      document.getElementById('statusBox').textContent = `${importedFrames ? "导入数据" : "模拟场景：" + scenarioEl.options[scenarioEl.selectedIndex].text}。${result.summary.events} 个异常帧，合并为 ${result.episodes.length} 个连续片段（间隔 ≤ 0.21s），风险 ${result.summary.risk}。`;
       renderChart(frames, result.events);
       renderTable(result.events);
     }
 
     document.getElementById('runBtn').addEventListener('click', analyze);
-    document.getElementById('nextBtn').addEventListener('click', () => { seed += 17; analyze(); });
-    scenarioEl.addEventListener('change', analyze);
+    document.getElementById('nextBtn').addEventListener('click', () => { seed += 17; importedFrames = null; analyze(); });
+    scenarioEl.addEventListener('change', () => { importedFrames = null; analyze(); });
+    document.getElementById('traceFile').addEventListener('change', async event => {
+      const file = event.target.files[0]; if (!file) return;
+      try {
+        if (file.size > 2 * 1024 * 1024) throw Error('文件超过 2 MB');
+        const parsed = JSON.parse(await file.text());
+        const frames = Array.isArray(parsed) ? parsed : parsed.frames;
+        CANEngine.validate(frames); importedFrames = frames; analyze();
+      } catch(error) { document.getElementById('statusBox').textContent = '导入失败：' + error.message; }
+    });
     window.addEventListener('resize', analyze);
     analyze();
   </script>
