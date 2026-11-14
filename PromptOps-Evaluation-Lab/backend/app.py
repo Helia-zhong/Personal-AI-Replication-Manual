@@ -37,12 +37,15 @@ def templates() -> list[dict]:
 
 
 @app.get("/api/evaluate/{template_id}")
-def evaluate(template_id: str, provider: str = Query("mock"), model: str = Query(""), timeout: int = Query(120, ge=1, le=300)) -> dict:
-    return evaluate_template(template_id, provider=provider, model=model, timeout=timeout)
+def evaluate(template_id: str, provider: str = Query("mock", pattern="^(mock|ollama)$"), model: str = Query(""), timeout: int = Query(120, ge=1, le=300)) -> dict:
+    try:
+        return evaluate_template(template_id, provider=provider, model=model, timeout=timeout)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/compare")
-def compare(provider: str = Query("mock"), model: str = Query(""), timeout: int = Query(120, ge=1, le=300)) -> dict:
+def compare(provider: str = Query("mock", pattern="^(mock|ollama)$"), model: str = Query(""), timeout: int = Query(120, ge=1, le=300)) -> dict:
     return compare_templates(provider=provider, model=model, timeout=timeout)
 
 
@@ -65,7 +68,7 @@ def _save_run(mode: str, template_id: str, provider: str, model: str, payload: d
 
 
 @app.post("/api/runs/evaluate/{template_id}")
-def save_evaluation(template_id: str, provider: str = Query("mock"), model: str = Query(""), timeout: int = Query(120, ge=1, le=300)) -> dict:
+def save_evaluation(template_id: str, provider: str = Query("mock", pattern="^(mock|ollama)$"), model: str = Query(""), timeout: int = Query(120, ge=1, le=300)) -> dict:
     try:
         payload = evaluate_template(template_id, provider=provider, model=model, timeout=timeout)
     except ValueError as exc:
@@ -74,7 +77,7 @@ def save_evaluation(template_id: str, provider: str = Query("mock"), model: str 
 
 
 @app.post("/api/runs/compare")
-def save_comparison(provider: str = Query("mock"), model: str = Query(""), timeout: int = Query(120, ge=1, le=300)) -> dict:
+def save_comparison(provider: str = Query("mock", pattern="^(mock|ollama)$"), model: str = Query(""), timeout: int = Query(120, ge=1, le=300)) -> dict:
     try:
         payload = compare_templates(provider=provider, model=model, timeout=timeout)
     except ValueError as exc:

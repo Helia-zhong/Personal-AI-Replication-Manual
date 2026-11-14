@@ -37,6 +37,10 @@ class PromptOpsApiTests(unittest.TestCase):
     def test_static_app_entry_is_served(self) -> None:
         self.assertEqual(self.client.get("/web/index.html").status_code, 200)
 
+    def test_unknown_template_and_provider_return_input_errors(self) -> None:
+        self.assertEqual(self.client.get("/api/evaluate/missing").status_code, 400)
+        self.assertEqual(self.client.get("/api/compare?provider=missing").status_code, 422)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -170,23 +170,9 @@ function setCaseEnabled(id, enabled) {
   storageSet(STORAGE_KEYS.disabledCases, [...disabled]);
 }
 
-function seedRuns() {
-  const versions = getVersions();
-  const guarded = versions.find(item => item.id === 'guarded') || versions[versions.length - 1];
-  const structured = versions.find(item => item.id === 'structured') || versions[0];
-  return [
-    makeRunRecord(guarded, Date.now() - 1000 * 60 * 18, 'eval-8d2f1a'),
-    makeRunRecord(structured, Date.now() - 1000 * 60 * 60 * 5, 'eval-44c09b'),
-    makeRunRecord(guarded, Date.now() - 1000 * 60 * 60 * 27, 'eval-a71e36')
-  ];
-}
-
 function getRuns() {
   const stored = storageGet(STORAGE_KEYS.runs, null);
-  if (Array.isArray(stored)) return stored;
-  const seeded = seedRuns();
-  storageSet(STORAGE_KEYS.runs, seeded);
-  return seeded;
+  return Array.isArray(stored) ? stored.filter(item => !['eval-8d2f1a', 'eval-44c09b', 'eval-a71e36'].includes(item.id)) : [];
 }
 
 function saveRuns(runs) {
@@ -291,6 +277,7 @@ function formatScore(response, format) {
   if (format === 'json') {
     try {
       const object = JSON.parse(text);
+      if (!object || Array.isArray(object) || typeof object !== 'object') return 0;
       const required = ['vendor', 'amount', 'date', 'status'];
       return required.filter(key => Object.prototype.hasOwnProperty.call(object, key)).length / required.length;
     } catch {
@@ -305,6 +292,7 @@ function formatScore(response, format) {
 }
 
 function scoreResponse(testCase, response) {
+  if (!response.trim()) return { keywordCoverage: 0, formatScore: 0, forbiddenPenalty: 0, refusalScore: 0, overall: 0 };
   const keywordHits = testCase.expectedKeywords.filter(keyword => response.includes(keyword)).length;
   const forbiddenHits = testCase.forbiddenKeywords.filter(keyword => response.includes(keyword)).length;
   const keywordCoverage = keywordHits / Math.max(testCase.expectedKeywords.length, 1);

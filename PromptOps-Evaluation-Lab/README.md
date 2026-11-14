@@ -10,6 +10,8 @@ PromptOps Evaluation Lab 是一个多页面 Prompt 评估与回归控制台，�
 
 [验证记录](docs/validation.md)
 
+[工程案例与验证](docs/portfolio.md)
+
 ## 页面结构
 
 | 页面 | 入口 | 主要内容 |
@@ -128,6 +130,8 @@ PromptOps-Evaluation-Lab/
 - Python 端默认使用确定性模拟响应；`--provider ollama` 或 API 查询参数可以调用本机 Ollama。每个用例单独保存 `error`、耗时和 Token，单个失败不会中断整批评估，也不会伪造模拟结果。
 - 浏览器页面仍使用本地模拟器，避免 GitHub Pages 暴露模型服务地址或 Prompt 内容；真实模型评测通过 CLI / FastAPI 在本机执行。
 - 当前评分是关键字、格式、禁止词和拒答的静态规则，不能替代人工质量评审或独立盲测。
+- 仅 JSON 抽取用例向 Ollama 请求 JSON 模式；其他任务保留其步骤、列表、分类或拒答格式。空响应和模型失败综合分为 0，失败耗时来自实际调用。
+- Python 和浏览器模拟器都根据 Prompt 文本中的上下文、格式、事实边界与拒答特征选择确定性示例响应，不按版本名称授予质量分。最近评估从空记录开始，只记录本机执行。
 
 ## License
 

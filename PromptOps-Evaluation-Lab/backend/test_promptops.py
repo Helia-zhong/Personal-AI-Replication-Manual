@@ -1,7 +1,8 @@
 import json
 import unittest
 
-from promptops import evaluate_template, ollama_response, score_response
+from promptops import evaluate_template, load_cases, load_templates, ollama_response, score_response, simulate_response
+from unittest.mock import patch
 
 
 class FakeResponse:
@@ -19,6 +20,37 @@ class FakeResponse:
 
 
 class PromptOpsTests(unittest.TestCase):
+    def test_non_object_json_receives_zero_format_score(self):
+        for response in ["[]", "null", "42", '"text"']:
+            with self.subTest(response=response):
+                self.assertEqual(score_response({"format": "json"}, response)["format_score"], 0)
+
+    def test_empty_response_has_no_unearned_points(self):
+        self.assertEqual(score_response({"format": "steps"}, "")["overall"], 0)
+
+    def test_mock_uses_prompt_text_instead_of_version_name(self):
+        case = load_cases()[0]
+        templates = {item["id"]: item for item in load_templates()}
+        with patch("promptops.load_templates", return_value=[{**templates["guarded"], "template": templates["baseline"]["template"]}]):
+            result = evaluate_template("guarded")
+        self.assertEqual(result["results"][0]["response"], simulate_response("baseline", case))
+
+    def test_ollama_only_requests_json_for_json_case(self):
+        payloads = []
+        def opener(request, timeout):
+            payloads.append(json.loads(request.data))
+            return FakeResponse({"message": {"content": "response"}})
+        for case in load_cases():
+            ollama_response("{{input}}", case, "fixture", opener=opener)
+        self.assertNotIn("format", payloads[0])
+        self.assertEqual(payloads[2]["format"], "json")
+
+    def test_transport_failure_scores_zero(self):
+        with patch("promptops.ollama_response", side_effect=RuntimeError("controlled failure")):
+            result = evaluate_template("guarded", provider="ollama", model="fixture")
+        self.assertEqual(result["aggregate"]["overall"], 0)
+        self.assertTrue(all(item["scores"]["overall"] == 0 for item in result["results"]))
+
     def test_mock_evaluation_keeps_runtime_explicit(self):
         result = evaluate_template("guarded")
         self.assertEqual(result["provider"], "mock")
@@ -48,10 +80,12 @@ class PromptOpsTests(unittest.TestCase):
         self.assertEqual(score["forbidden_penalty"], 1.0)
 
     def test_ollama_failure_is_kept_as_a_case_error(self):
-        result = evaluate_template("guarded", provider="ollama", model="fixture", timeout=1)
+        with patch("promptops.ollama_response", side_effect=RuntimeError("controlled failure")):
+            result = evaluate_template("guarded", provider="ollama", model="fixture", timeout=1)
         self.assertEqual(result["failed_cases"], len(result["results"]))
         self.assertTrue(all(item["error"] for item in result["results"]))
         self.assertEqual(result["results"][0]["response"], "")
+        self.assertGreaterEqual(result["results"][0]["runtime"]["latency_ms"], 0)
 
 
 if __name__ == "__main__":
