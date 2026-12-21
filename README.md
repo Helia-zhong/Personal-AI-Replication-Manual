@@ -6,6 +6,14 @@
 
 视觉展厅以“未来城域、合成生态、异界之门、意识与能量”四个系列策展，支持筛选、全图预览、键盘切换与作品直达链接。首页提供粒子流场和影像拼贴，动效支持关闭并遵循系统的减少动态效果设置。图片采用保留完整构图的 WebP 展示版与缩略图。编排与维护见 [视觉策展说明](docs/visual-curation.md)。
 
+## TRAE 参赛作品
+
+| 作品与说明 | 可以试什么 | 在线演示 |
+| --- | --- | --- |
+| [静界 SensorySafe](docs/trae/sensory-safe.md) | 拖动卷帘，对比商超、教室和地铁中的感官刺激 | [体验静界](https://37qbyay5x1ir8cvznmi.traesite.cn/) |
+| [车控实验台 AutoControl Lab](docs/trae/autocontrol-lab.md) | 改变路面附着条件，对比三种控制器的轨迹与误差 | [进入实验台](https://37qbyk1tetrte9yys9o.traesite.cn/) |
+| [宿舍 3D 爆改沙盘](docs/trae/dorm-desk.md) | 在平面蓝图和立体视图中检查桌面占地、上铺限高与用电预算 | [打开沙盘](https://37qhapethoo3rfnk6c8.traesite.cn/) |
+
 ## 从哪里开始
 
 | 你关心的问题 | 建议阅读 |
